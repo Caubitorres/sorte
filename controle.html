@@ -1,233 +1,26 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Gerenciamento de Vendas - Bingo</title>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
-        
-        #login-container { 
-            max-width: 400px; margin: 100px auto; background: white; padding: 30px; 
-            border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center;
-        }
-        .input-group { margin-bottom: 15px; text-align: left; }
-        .input-group label { display: block; margin-bottom: 5px; color: #666; }
-        .input-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
-        
-        #admin-content { display: none; max-width: 1200px; margin: 0 auto; }
-        
-        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-bottom: 25px; }
-        .card-stat { background: white; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-bottom: 5px solid #ccc; }
-        .card-stat h4 { margin: 0; color: #666; font-size: 11px; text-transform: uppercase; }
-        .card-stat p { margin: 8px 0 0; font-size: 22px; font-weight: bold; }
-        .card-finance { background: #e8f5e9; border-color: #2e7d32; }
-        
-        .controles-mestre { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: white; padding: 15px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        
-        .btn { border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
-        .btn-nova-venda { background: #1976d2; color: white; }
-        .btn-pagar-todos { background: #2e7d32; color: white; }
-        .btn-reset { background: #d32f2f; color: white; }
-        .btn-login { background: #1976d2; color: white; width: 100%; margin-top: 10px; }
-        .btn-sair { background: #666; color: white; padding: 5px 15px; font-size: 12px; }
-        
-        .tabela-vendas { width: 100%; background: white; border-collapse: collapse; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .tabela-vendas th { background: #333; color: white; padding: 15px; text-align: left; }
-        .tabela-vendas td { padding: 12px 15px; border-bottom: 1px solid #eee; vertical-align: middle; }
-        
-        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-        .status-reservada { background: #fff9c4; color: #f57c00; }
-        .status-paga { background: #c8e6c9; color: #2e7d32; }
-        
-        .btn-confirmar { background: #1976d2; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 5px; }
-        .btn-editar { background: #f57c00; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 5px; }
-        .btn-liberar { background: #607d8b; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-        .link-zap { color: #25d366; text-decoration: none; font-weight: bold; display: flex; align-items: center; gap: 5px; }
-    </style>
-</head>
-<body>
-
-<div id="login-container">
-    <h2>Acesso Restrito</h2>
-    <p>Identifique-se para gerenciar as vendas</p>
-    <div class="input-group">
-        <label>E-mail</label>
-        <input type="email" id="email" placeholder="admin@exemplo.com">
-    </div>
-    <div class="input-group">
-        <label>Senha</label>
-        <input type="password" id="senha" placeholder="******">
-    </div>
-    <button class="btn btn-login" onclick="fazerLogin()">Entrar no Painel</button>
-</div>
-
-<div id="admin-content">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h2 id="titulo-bingo">Painel de Controle de Vendas</h2>
-        <button class="btn btn-sair" onclick="fazerLogout()">Sair</button>
-    </div>
-    <p id="subtitulo-bingo" style="text-align: center; color: #666; font-weight: bold;"></p>
-
-    <div class="dashboard">
-        <div class="card-stat"><h4>Total Cartelas</h4><p id="dash-total">0</p></div>
-        <div class="card-stat"><h4>Livres</h4><p id="dash-livres">0</p></div>
-        <div class="card-stat" style="border-color: #ffd600;"><h4>Reservadas</h4><p id="dash-res">0</p></div>
-        <div class="card-stat" style="border-color: #4caf50;"><h4>Pagas</h4><p id="dash-pagas">0</p></div>
-        <div class="card-stat card-finance"><h4>Recebido</h4><p id="dash-recebido">R$ 0,00</p></div>
-        <div class="card-stat" style="background: #fff3e0; border-color: #ff9800;"><h4>A Receber</h4><p id="dash-areceber">R$ 0,00</p></div>
-    </div>
-
-    <div class="controles-mestre">
-        <button class="btn btn-nova-venda" onclick="adicionarVendaManual()">➕ NOVA VENDA MANUAL</button>
-        <button class="btn btn-pagar-todos" onclick="pagarTodasReservadas()">✅ ATIVAR PAGAMENTO DE TODAS</button>
-        <button class="btn btn-reset" onclick="resetarVendas()"><span>🗑️</span> ZERAR VENDAS E LIMPAR TUDO</button>
-    </div>
-
-    <table class="tabela-vendas">
-        <thead>
-            <tr>
-                <th>Nº</th>
-                <th>Comprador</th>
-                <th>WhatsApp</th>
-                <th>Status</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
-        <tbody id="corpoTabela"></tbody>
-    </table>
-</div>
-
-<script>
-// Configuração do Firebase[cite: 1]
-const firebaseConfig = {
-    apiKey: "AIzaSyBYpJLTbts47UQge9xwGJlggnuFO1n381o",
-    authDomain: "bingo-facuc.firebaseapp.com",
-    databaseURL: "https://bingo-facuc-default-rtdb.firebaseio.com/",
-    projectId: "bingo-facuc",
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const auth = firebase.auth();
-
-// Monitoramento de Login[cite: 1]
-auth.onAuthStateChanged(user => {
-    if (user) {
-        document.getElementById("login-container").style.display = "none";
-        document.getElementById("admin-content").style.display = "block";
-        carregarDados();
-    } else {
-        document.getElementById("login-container").style.display = "block";
-        document.getElementById("admin-content").style.display = "none";
-    }
-});
-
-function fazerLogin() {
-    const email = document.getElementById("email").value;
-    const senha = document.getElementById("senha").value;
-    auth.signInWithEmailAndPassword(email, senha).catch(error => alert("Erro: " + error.message));
-}
-
-function fazerLogout() { auth.signOut(); }
-
-// Carregamento de Dados e Tabela[cite: 1]
-function carregarDados() {
-    db.ref("bingo").on("value", snap => {
-        const dados = snap.val() || {};
-        const cartelas = dados.cartelas || {};
-        const vendas = dados.vendas || {};
-        const nomeBingo = dados.nomeBingo || "Bingo Online";
-        document.getElementById("subtitulo-bingo").innerText = nomeBingo;
-
-        const precoUnit = parseFloat((dados.valorCartela || "0").replace(/[^\d,]/g, "").replace(",", "."));
-        const totalCartelas = Object.keys(cartelas).length;
-        let qtdPagas = 0, qtdRes = 0;
-
-        const tbody = document.getElementById("corpoTabela");
-        tbody.innerHTML = "";
-
-        Object.keys(vendas).sort((a,b) => a - b).forEach(num => {
-            const v = vendas[num];
-            if(v.status === "paga") qtdPagas++;
-            if(v.status === "reservada") qtdRes++;
-
-            const zapLimpo = v.whatsapp.replace(/\D/g, '');
-            const linkWhatsapp = `https://wa.me/55${zapLimpo}`;
-
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td><b>${num}</b></td>
-                <td>${v.comprador}</td>
-                <td><a href="${linkWhatsapp}" target="_blank" class="link-zap">📱 ${v.whatsapp}</a></td>
-                <td><span class="status-badge status-${v.status}">${v.status.toUpperCase()}</span></td>
-                <td>
-                    ${v.status === 'reservada' ? `<button class="btn-confirmar" onclick="confirmarPaga('${num}')">Pagar</button>` : ''}
-                    <button class="btn-editar" onclick="editarVenda('${num}', '${v.comprador}', '${v.whatsapp}')">Editar</button>
-                    <button class="btn-liberar" onclick="liberarCartela('${num}')">Limpar</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        document.getElementById("dash-total").innerText = totalCartelas;
-        document.getElementById("dash-pagas").innerText = qtdPagas;
-        document.getElementById("dash-res").innerText = qtdRes;
-        document.getElementById("dash-livres").innerText = totalCartelas - (qtdPagas + qtdRes);
-        document.getElementById("dash-recebido").innerText = (qtdPagas * precoUnit).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-        document.getElementById("dash-areceber").innerText = (qtdRes * precoUnit).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-    });
-}
-
-// Registro de Venda Manual como 'reservada'[cite: 1]
-function adicionarVendaManual() {
-    const num = prompt("Digite o número da cartela:");
-    if (!num) return;
-
-    db.ref(`bingo/vendas/${num}`).once("value", snap => {
-        if (snap.exists()) {
-            alert("Atenção: Esta cartela já está ocupada por " + snap.val().comprador);
-        } else {
-            const nome = prompt("Nome do Comprador:");
-            if (!nome) return;
-            const zap = prompt("WhatsApp (apenas números):");
-            if (!zap) return;
-
-            db.ref(`bingo/vendas/${num}`).set({
-                comprador: nome,
-                whatsapp: zap,
-                status: "reservada" 
-            }).then(() => alert("Venda registrada como RESERVADA!"));
-        }
-    });
-}
-
-// Edição de Comprador e WhatsApp[cite: 1]
-function editarVenda(num, nomeAtual, zapAtual) {
-    const novoNome = prompt("Novo nome:", nomeAtual);
-    if (novoNome === null) return;
-    const novoZap = prompt("Novo WhatsApp:", zapAtual);
-    if (novoZap === null) return;
-
-    db.ref(`bingo/vendas/${num}`).update({
-        comprador: novoNome,
-        whatsapp: novoZap
-    });
-}
-
-function confirmarPaga(num) { db.ref(`bingo/vendas/${num}`).update({ status: "paga" }); }
-function liberarCartela(num) { if(confirm(`Limpar dados da cartela ${num}?`)) db.ref(`bingo/vendas/${num}`).remove(); }
-function pagarTodasReservadas() {
-    if(confirm("Deseja marcar TODAS como PAGAS?")) {
-        db.ref("bingo/vendas").once("value", snap => {
-            const vendas = snap.val() || {}, updates = {};
-            for(let n in vendas) if(vendas[n].status === "reservada") updates[`${n}/status`] = "paga";
-            db.ref("bingo/vendas").update(updates);
-        });
-    }
-}
-function resetarVendas() { if(prompt("Digite ZERAR para limpar tudo:") === "ZERAR") db.ref("bingo/vendas").remove(); }
-</script>
-</body>
-</html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Controle de vendas | Bingo Pro</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1250px;margin:auto;padding:20px}header,.box{background:white;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 3px 15px #17243b0b}header{border-top:5px solid #2563eb}h1{margin:0;font-size:26px}h2{margin-top:0}small{color:#64748b}button,input,select{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px}button{background:#2563eb;color:white;border:0;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:wait}button.green{background:#15803d}button.gray{background:#475569}button.red{background:#b91c1c}button.orange{background:#b45309}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.row input,.row select{flex:1;min-width:150px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:16px}.stat{background:white;padding:16px;border-radius:12px;border-bottom:4px solid #2563eb}.stat strong{display:block;font-size:24px;margin-top:7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0}th{background:#17243b;color:white}td button{font-size:12px;margin:3px;padding:8px}.badge{padding:5px 9px;border-radius:20px;background:#e2e8f0;font-weight:bold}.reservada{background:#fef3c7;color:#92400e}.paga{background:#dcfce7;color:#166534}.livre{background:#e0f2fe;color:#075985}#msg{white-space:pre-wrap;color:#334155}#msg.erro{color:#b91c1c}a{color:#2563eb} [hidden]{display:none!important}#login{max-width:440px;margin:30px auto}#login input{width:100%;margin:5px 0}footer{text-align:center;color:#64748b;padding:20px}label{font-weight:600}</style></head><body><main><header><h1>Controle de vendas • Bingo Pro</h1><small>Versão 2.1.0 | Caubí Torres</small></header><section id="login" class="box"><h2>Acesso administrativo</h2><input id="email" type="email" placeholder="E-mail" autocomplete="username"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password"><div class="row"><button id="entrar">Entrar</button><button id="google" class="gray">Entrar com Google</button></div><small>Use uma conta administrativa autorizada no projeto bingoprof02.</small></section><div class="box" id="msg" role="status">Conectando...</div><section id="painel" hidden><div class="box"><div class="row"><strong id="usuario"></strong><button id="sair" class="gray">Sair</button></div><label for="bingo">Selecionar bingo</label><div class="row"><select id="bingo"></select><button id="ativo" class="gray">Abrir bingo ativo</button></div><div class="row"><input id="numero" type="number" min="1" placeholder="Nº do bingo"><button id="abrir">Carregar pelo número</button></div><h2 id="titulo"></h2><small id="detalhe"></small></div><div id="dados" hidden><div class="stats" id="stats"></div><div class="box"><div class="row"><button id="manual">+ Venda manual</button><button id="todos" class="green">Confirmar todas as reservas</button><a id="vendas" target="_blank" rel="noopener">Abrir página de vendas</a></div><div class="row"><input id="busca" placeholder="Pesquisar nome, WhatsApp ou número"><select id="filtro"><option value="ocupadas">Reservadas e pagas</option><option value="reservada">Reservadas</option><option value="paga">Pagas</option><option value="livre">Livres</option><option value="todas">Todas</option></select></div><small id="contagem"></small></div><div class="box scroll"><table><thead><tr><th>Cartela</th><th>Comprador</th><th>WhatsApp</th><th>Status</th><th>Ações</th></tr></thead><tbody id="lista"></tbody></table></div></div></section><footer>Bingo Pro • Controle de vendas</footer></main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,getDocs,query,where,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyB1bQdY2gf_H0iMLDHpUV8QndHKAL0pBrw',authDomain:'bingoprof02.firebaseapp.com',projectId:'bingoprof02',storageBucket:'bingoprof02.firebasestorage.app',messagingSenderId:'755685896288',appId:'1:755685896288:web:5fa9b3befec5d2bdb59305'});
+const db=getFirestore(app),auth=getAuth(app),$=id=>document.getElementById(id);let id=null,bingo={},rows=[],stop=null,seq=0,busy=false,ready=false;
+const num=v=>Number(String(v??'').replace(/^bingo_/,''));const digits=v=>String(v??'').replace(/\D/g,'');const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const status=c=>['paga','vendida'].includes(c.status)?'paga':c.status==='reservada'?'reservada':'livre';const nome=c=>c.nomeComprador||c.comprador||'';const zap=c=>digits(c.whatsapp||c.whatsappComprador);const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});const ref=(bid,n)=>doc(db,'cartelas_publicas',`bingo_${bid}_cartela_${Number(n)}`);
+function msg(t,error=false){$('msg').textContent=t;$('msg').classList.toggle('erro',error)}function fail(e){msg('Erro: '+e.message+(e.code==='permission-denied'?' — verifique as regras do Firestore no projeto bingoprof02.':''),true)}function clear(){seq++;if(stop)stop();stop=null;ready=false;rows=[];id=null;$('dados').hidden=true;$('titulo').textContent='';$('detalhe').textContent=''}
+async function active(){const s=await getDoc(doc(db,'configuracoes','vendas'));const n=num(s.data()?.bingoAtivo);if(!n)throw Error('Nenhum bingo ativo. Informe o número manualmente.');return n}
+async function load(n){if(busy)return;if(!Number.isSafeInteger(n)||n<1)throw Error('Número de bingo inválido.');clear();const token=seq;msg('Carregando bingo '+n+'...');const s=await getDoc(doc(db,'bingos',`bingo_${n}`));if(token!==seq)return;if(!s.exists())throw Error('Bingo não encontrado.');id=n;bingo=s.data();$('numero').value=n;if(!Array.from($('bingo').options).some(o=>o.value==n))$('bingo').add(new Option(`${n} — ${bingo.nome||'Bingo'}`,n));$('bingo').value=n;$('titulo').textContent=`Bingo nº ${n} — ${bingo.nome||'Bingo'}`;$('detalhe').textContent=`${bingo.data||''} ${bingo.local||''} • Cartela: ${money(Number(bingo.valor)||0)}`;$('vendas').href=`vendas.html?id=${n}`;stop=onSnapshot(query(collection(db,'cartelas_publicas'),where('bingoId','==',n)),snap=>{if(token!==seq)return;rows=snap.docs.map(d=>({...d.data(),key:d.id})).sort((a,b)=>Number(a.n)-Number(b.n));ready=true;$('dados').hidden=false;render();if(!busy)msg('Cartelas sincronizadas em tempo real.');},e=>{if(token===seq){ready=false;$('dados').hidden=true;fail(e)}})}
+async function start(user){clear();$('usuario').textContent=user.email||'Conta autenticada';$('painel').hidden=false;$('bingo').replaceChildren(new Option('Selecione um bingo',''));try{const s=await getDocs(collection(db,'bingos'));if(auth.currentUser?.uid!==user.uid)return;s.docs.sort((a,b)=>num(b.id)-num(a.id)).forEach(d=>{const n=num(d.id);if(n>0)$('bingo').add(new Option(`${n} — ${d.data().nome||'Bingo'}`,n))})}catch(e){msg('Lista de bingos indisponível; tente pelo número.',true)}try{await load(num(new URLSearchParams(location.search).get('id'))||await active())}catch(e){fail(e)}}
+onAuthStateChanged(auth,u=>{$('login').hidden=!!u;if(u)start(u);else{clear();$('painel').hidden=true;msg('Entre para consultar e gerenciar as cartelas.')}});$('entrar').onclick=()=>signInWithEmailAndPassword(auth,$('email').value.trim(),$('senha').value).catch(fail);$('google').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(fail);$('sair').onclick=()=>signOut(auth).catch(fail);$('ativo').onclick=()=>active().then(load).catch(fail);$('abrir').onclick=()=>load(num($('numero').value)).catch(fail);$('bingo').onchange=()=>{if($('bingo').value)load(num($('bingo').value)).catch(fail)};
+function render(){const r=rows.filter(c=>status(c)==='reservada').length,p=rows.filter(c=>status(c)==='paga').length,v=Number(bingo.valor)||0;$('stats').replaceChildren(...[['Total',rows.length],['Livres',rows.length-r-p],['Reservadas',r],['Pagas',p],['Recebido',money(p*v)],['A receber',money(r*v)]].map(([k,x])=>{const d=document.createElement('div');d.className='stat';d.textContent=k;const b=document.createElement('strong');b.textContent=x;d.append(b);return d}));const f=$('filtro').value,q=norm($('busca').value.trim());const found=rows.filter(c=>(f==='todas'||(f==='ocupadas'?status(c)!=='livre':status(c)===f))&&(!q||norm(nome(c)).includes(q)||String(c.n).includes(q)||(digits(q)&&zap(c).includes(digits(q)))));$('contagem').textContent=`${found.length} cartela(s) exibida(s)`;$('lista').replaceChildren();for(const c of found){const tr=document.createElement('tr');for(const value of [c.n,nome(c)||'—']){const td=tr.insertCell();td.textContent=value}const z=tr.insertCell();if(zap(c)){const a=document.createElement('a');a.href='https://wa.me/'+(zap(c).length<=11?'55':'')+zap(c);a.target='_blank';a.rel='noopener';a.textContent=zap(c);z.append(a)}else z.textContent='—';const s=tr.insertCell(),b=document.createElement('span');b.className='badge '+status(c);b.textContent=status(c);s.append(b);const a=tr.insertCell();function btn(t,cl,fn){const x=document.createElement('button');x.textContent=t;x.className=cl;x.disabled=busy;x.onclick=fn;a.append(x)}if(status(c)==='livre')btn('Reservar','',()=>manual(c));else{if(status(c)==='reservada')btn('Confirmar','green',()=>pay(c));btn('Editar','orange',()=>edit(c));btn('Liberar','red',()=>release(c))}$('lista').append(tr)}}
+$('busca').oninput=render;$('filtro').onchange=render;
+async function action(fn){if(busy||!ready||!auth.currentUser)return;busy=true;for(const x of document.querySelectorAll('#painel button,#bingo'))x.disabled=true;try{await fn(id);msg('Operação concluída.')}catch(e){fail(e)}finally{busy=false;for(const x of document.querySelectorAll('#painel button,#bingo'))x.disabled=false;render()}}
+function same(a,b){return status(a)===status(b)&&nome(a)===nome(b)&&zap(a)===zap(b)}
+async function update(bid,c,patch){await runTransaction(db,async t=>{const r=ref(bid,c.n),s=await t.get(r);if(!s.exists()||!same(s.data(),c))throw Error('Cartela '+c.n+' mudou. Atualize e tente novamente.');t.update(r,patch)})}
+function buyer(c={}){const n=prompt('Nome do comprador:',nome(c));if(n===null)return;const z=prompt('WhatsApp com DDD:',zap(c));if(z===null)return;if(!n.trim()||![10,11,12,13].includes(digits(z).length)){msg('Informe nome e WhatsApp válido.',true);return}return {nomeComprador:n.trim(),comprador:n.trim(),whatsapp:digits(z),whatsappComprador:digits(z)}}
+function pay(c){if(confirm(`Confirmar pagamento da cartela ${c.n}?`))action(bid=>update(bid,c,{status:'paga',dataPagamento:serverTimestamp()}))}
+function edit(c){const b=buyer(c);if(b)action(bid=>update(bid,c,b))}
+function release(c){if(confirm(`Liberar cartela ${c.n} de ${nome(c)}? Esta ação remove a reserva da página de vendas.`))action(bid=>update(bid,c,{status:'livre',nomeComprador:'',comprador:'',whatsapp:'',whatsappComprador:'',dataReserva:null,dataPagamento:null}))}
+function manual(c){if(!c){const n=prompt('Número da cartela livre:');if(n===null)return;c=rows.find(x=>Number(x.n)===Number(n));if(!c||status(c)!=='livre'){msg('Cartela inexistente ou ocupada.',true);return}}const b=buyer();if(!b)return;const paid=confirm('Pagamento já recebido? OK = paga; Cancelar = apenas reservada.');action(bid=>update(bid,c,{...b,status:paid?'paga':'reservada',dataReserva:serverTimestamp(),dataPagamento:paid?serverTimestamp():null}))}
+$('manual').onclick=()=>manual();$('todos').onclick=()=>{const selected=rows.filter(c=>status(c)==='reservada');if(!selected.length)return msg('Não há reservas.');if(!confirm(`Confirmar pagamento de TODAS as ${selected.length} cartelas reservadas?`))return;action(async bid=>{let done=0;try{for(const c of selected){await update(bid,c,{status:'paga',dataPagamento:serverTimestamp()});done++}}catch(e){throw Error(`${done} de ${selected.length} confirmadas. ${e.message}`)}})};
+</script></body></html>
