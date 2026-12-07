@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+
+
+
+<meta charset="UTF-8">
+<title>INDEX BINGO - CONTROLE</title>
+
+
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align:center; padding:10px; background: #f4f4f4; margin:0; }
+    .app-header { background: #333; color: #ff9800; padding: 15px; margin-bottom: 10px; border-radius: 0 0 15px 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    .app-header h1 { margin: 0; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; font-weight: 900; }
+    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 1100px; margin: 0 auto 10px auto; }
+    
+    .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; text-align: left; background: #eee; padding: 15px; border-radius: 8px 8px 0 0; }
+    .config-grid label { font-weight: bold; font-size: 11px; color: #555; text-transform: uppercase; }
+    input, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; margin-top: 3px; font-family: inherit; }
+    
+    .premios-escritos { background: #e9ecef; padding: 10px 15px; border-radius: 0; text-align: left; border: 1px solid #ccc; border-top: none; }
+    
+    .action-bar { display: flex; gap: 2px; margin-bottom: 15px; }
+    .btn-save { background: #28a745; flex: 2; font-size: 16px; border-radius: 0 0 0 8px; color: white; padding: 15px; border: none; cursor: pointer; font-weight: bold; }
+    .btn-backup { background: #6f42c1; flex: 1; color: white; border: none; cursor: pointer; font-weight: bold; }
+    .btn-restore { background: #17a2b8; flex: 1; border-radius: 0 0 8px 0; color: white; border: none; cursor: pointer; font-weight: bold; }
+
+    .alerta-bingo { padding: 15px; margin-bottom: 10px; border-radius: 8px; font-weight: bold; display: none; animation: pulse 1.5s infinite; font-size: 18px; }
+    .alerta-armada { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alerta-ganhador { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; font-size: 24px; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+    .main-layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; width: 100%; }
+    .linha { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .letra-col { width: 40px; min-width: 40px; aspect-ratio: 1/1; font-weight: bold; background: #333; color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+    .num { border: 1px solid #ddd; background: white; cursor: pointer; border-radius: 4px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; transition: 0.2s; }
+    .selected { background: #ff9800; color: white; font-weight: bold; border-color: #e68a00; box-shadow: inset 0 0 8px rgba(0,0,0,0.1); }
+    #ultimo { font-size: 100px; font-weight: bold; color: #d32f2f; line-height: 1; margin: 10px 0; }
+    #contador { font-size: 20px; color: #666; font-weight: bold; margin-bottom: 10px; }
+    .info-box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 15px; text-align: left; margin-bottom: 15px; }
+    .info-box h3 { margin: 0 0 10px 0; font-size: 16px; border-bottom: 2px solid #ff9800; padding-bottom: 5px; }
+    .lista-resumo { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+    .lista-resumo li { padding: 8px 0; border-bottom: 1px solid #eee; line-height: 1.4; }
+    .badge-armada { display: inline-block; background: #ff9800; color: white; padding: 3px 8px; border-radius: 10px; margin: 2px; font-size: 12px; font-weight: bold; }
+    
+    button { padding: 12px 18px; cursor: pointer; border-radius: 6px; border: none; background: #007bff; color: white; font-weight: bold; }
+    .btn-reset { background: #dc3545; }
+    
+    .switch-pago { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; padding: 10px; border-radius: 8px; border: 2px solid #28a745; margin-bottom: 5px; }
+    
+    /* Estilo do botão automático atualizado */
+    .btn-auto-toggle { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; font-size: 16px; transition: 0.3s; border: 2px solid #333; font-weight: 900; letter-spacing: 1px; }
+    .auto-off { background: #e0e0e0; color: #333; }
+    .auto-on { background: #d32f2f; color: white; border-color: #8b0000; box-shadow: 0 4px 10px rgba(211, 47, 47, 0.4); }
+
+    #loginBox { position:fixed; top:0; left:0; width:100%; height:100%; background:#000; color:#ff9800; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; }
+button:disabled{opacity:.5;cursor:not-allowed}.num[aria-disabled=true]{cursor:default} #status{font-weight:bold} @media(max-width:800px){.main-layout{grid-template-columns:1fr}.grid{gap:1px}.num{font-size:11px}.letra-col{width:24px;min-width:24px}}
+</style>
+</head>
+
+<body>
+
+<div id="loginBox">
+    <h1>BINGO PROFISSIONAL</h1>
+    <button onclick="login()">Entrar com Google</button><p id="loginMsg"></p>
+</div>
+
+<div class="app-header"><h1>BINGO PROFISSIONAL</h1><small>Versão 2.4.0 | Caubí Torres</small></div>
+
+<div class="card">
+    <p id="status" role="status">Aguardando login...</p><p><a href="admin.html">Gestão de bingos</a> · <a href="controle.html">Controle de vendas</a> · <a href="impressao.html">Impressão</a></p><div class="config-grid">
+        <div><label>Nome do Evento</label><input id="nomeBingoInput" placeholder="Ex: Bingo de Natal"></div>
+        <div><label>Letras</label><input id="letrasInput" placeholder="BINGO" maxlength="5"></div>
+        <div><label>Data (DD/MM/AAAA)</label><input id="dataInput" placeholder="22/04/2026" maxlength="10"></div>
+        <div><label>Local</label><input id="localInput" placeholder="Pavilhão Central"></div>
+        <div><label>Hora do Bingo</label><input id="horaInput" type="time"></div>
+        <div><label>Valor Cartela</label><input id="valorInput" placeholder="R$ 10,00"></div>
+        <div><label>Cartelas participantes</label><input id="total" readonly></div>
+    </div>
+    <div class="premios-escritos">
+        <label style="font-weight: bold; font-size: 11px; color: #555;">LISTA DE PRÊMIOS DO BINGO (DESCRIÇÃO COMPLETA)</label>
+        <textarea id="listaPremiosEscritos" rows="2" placeholder="Ex: 1º prêmio: 01 cafeteira, 2º prémio: 01 liquidificador..."></textarea>
+    </div>
+    
+    <div class="action-bar"><button class="btn-backup" onclick="salvarBackup()">📥 SALVAR BACKUP DO SORTEIO</button></div>
+
+    <div class="main-layout">
+        <div>
+            <div id="msgArmada" class="alerta-bingo alerta-armada">⚠️ TEMOS CARTELAS ARMADAS!</div>
+            <div id="msgGanhador" class="alerta-bingo alerta-ganhador">🎊 BINGO! TEMOS GANHADOR!</div>
+
+            <div id="ultimo">--</div>
+            <div id="contador">0 de 75</div>
+            
+            <div style="margin: 15px 0; background: #f9f9f9; padding: 15px; border-radius: 10px; border: 1px solid #ddd;">
+                <button onclick="sortear()" style="background:#28a745; font-size: 22px; padding: 15px 40px; margin-right: 15px;">🎲 SORTEAR</button>
+                <input id="inputNumero" type="text" inputmode="numeric" placeholder="Nº" style="width: 70px; height: 50px; text-align: center; font-size: 22px; vertical-align: middle;">
+                <button onclick="inserirManual()" style="height: 50px;">ADD</button>
+                <button id="btnSom" onclick="toggleSom()" style="height: 50px;">🔇 SOM</button>
+                <button class="btn-reset" onclick="resetar()" style="height: 50px;">🔄 RESET</button>
+            </div>
+
+            <div id="painel"></div>
+        </div>
+
+        <div>
+            <div class="switch-pago">
+                <input type="checkbox" id="filtroPagas" style="width: 20px; height: 20px; cursor: pointer;">
+                <label for="filtroPagas" style="font-weight: bold; color: #2e7d32; font-size: 13px;">Sorteio somente CARTELAS PAGAS</label>
+            </div>
+
+            <!-- BOTÃO SORTEIO AUTOMÁTICO ON/OFF -->
+            <button id="btnAutoMode" class="btn-auto-toggle auto-off" onclick="toggleAutoMode()">SORTEIO AUTOMÁTICO: OFF</button>
+
+            <div class="info-box">
+                <h3>🏆 GANHADORES</h3>
+                <ul id="listaGanhadores" class="lista-resumo"><li style="color:#999">Aguardando sorteio...</li></ul>
+            </div>
+
+            <div class="info-box">
+                <h3>🔥 CARTELAS ARMADAS (<span id="countArmadas">0</span>)</h3>
+                <div id="listaArmadas"><small style="color:#999">Nenhuma armada...</small></div>
+            </div>
+            
+            <p style="font-size: 12px; color: #777; text-align: left; padding: 0 10px;">* O botão abaixo repete a voz do último número sorteado para o salão.</p>
+            <button onclick="repetirAudio()" style="width:100%; background:#6c757d; padding: 15px;">🔁 REPETIR VOZ DA PEDRA</button>
+            <button onclick="sair()" style="width:100%; margin-top:10px; background:#333">🚪 SAIR</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import {getFirestore,doc,collection,query,where,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyB1bQdY2gf_H0iMLDHpUV8QndHKAL0pBrw',authDomain:'bingoprof02.firebaseapp.com',projectId:'bingoprof02',storageBucket:'bingoprof02.firebasestorage.app',messagingSenderId:'755685896288',appId:'1:755685896288:web:5fa9b3befec5d2bdb59305'}),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const cfg=doc(db,'configuracoes','vendas');
+let id=0,bingo=null,cards=[],state=null,stops=[],stopCfg=null,epoch=0,busy=false,liveCfg=false,liveBingo=false,liveCards=false,auto=false,sound=false;
+const blank=()=>({sorteados:[],premios:[],armadas:[],participantes:[],somentePagas:false});
+const numberId=x=>Number(String(x??'').replace(/^bingo_/,''));
+const letters=()=>{const v=bingo?.letras||'BINGO',a=Array.isArray(v)?v:[...String(v)];return a.length===5?a:['B','I','N','G','O']};
+const msg=t=>$('status').textContent=t;
+const fail=e=>msg('Erro: '+(e.code||'')+' '+e.message);
+const valid=c=>{const cols=[c.b,c.i,c.n_col,c.g,c.o];if(!cols.every(a=>Array.isArray(a)&&a.length===5))return false;return cols.every((a,i)=>a.every(x=>Number.isInteger(Number(x))&&Number(x)>=i*15+1&&Number(x)<=i*15+15)&&new Set(a.map(Number)).size===5)};
+const paid=c=>['paga','vendida'].includes(String(c.status).toLowerCase());
+const eligible=()=>cards.filter(c=>valid(c)&&(!$('filtroPagas').checked||paid(c)));
+const ready=()=>!!(auth.currentUser&&id&&bingo&&state&&liveCfg&&liveBingo&&liveCards&&!busy&&cards.length&&cards.every(valid));
+const buttons=[...document.querySelectorAll('button')].filter(b=>['sortear()','inserirManual()','resetar()'].includes(b.getAttribute('onclick')));
+function refresh(){const s=state||blank(),ls=letters(),last=s.sorteados.at(-1);$('ultimo').textContent=last?ls[Math.floor((last-1)/15)]+' '+last:'--';$('contador').textContent=s.sorteados.length+' de 75 pedras';$('filtroPagas').disabled=busy||s.sorteados.length>0;if(s.sorteados.length)$('filtroPagas').checked=s.somentePagas;$('total').value=(s.sorteados.length?s.participantes.length:eligible().length)+' / '+cards.length;$('msgArmada').style.display=s.armadas.length?'block':'none';$('msgGanhador').style.display=s.premios.length?'block':'none';$('countArmadas').textContent=s.armadas.length;const list=$('listaGanhadores');list.replaceChildren();for(const p of s.premios){const li=document.createElement('li');li.textContent=p.numero+'º prêmio — '+ls[Math.floor((p.pedra-1)/15)]+' '+p.pedra+' — Cartelas: '+p.ganhadores.join(', ');list.append(li)}if(!s.premios.length)list.textContent='Aguardando sorteio...';const ar=$('listaArmadas');ar.replaceChildren();for(const n of s.armadas){const a=document.createElement('span');a.className='badge-armada';a.textContent=n;ar.append(a)}if(!s.armadas.length)ar.textContent='Nenhuma armada...';const panel=$('painel');panel.replaceChildren();ls.forEach((l,i)=>{const row=document.createElement('div');row.className='linha';const label=document.createElement('div');label.className='letra-col';label.textContent=l;row.append(label);const g=document.createElement('div');g.className='grid';for(let n=i*15+1;n<=i*15+15;n++){const b=document.createElement('div');b.className='num '+(s.sorteados.includes(n)?'selected':'');b.textContent=n;b.setAttribute('aria-disabled',String(!ready()||auto));b.onclick=()=>{if(!auto)change(n)};g.append(b)}row.append(g);panel.append(row)});buttons.forEach(b=>b.disabled=!ready()||(b.getAttribute('onclick')==='inserirManual()'&&auto));}
+function clear(){epoch++;stops.forEach(f=>f());stops=[];id=0;bingo=null;state=null;cards=[];liveBingo=liveCards=false;refresh()}
+function fields(){for(const [el,k] of Object.entries({nomeBingoInput:'nome',dataInput:'data',localInput:'local',horaInput:'hora',valorInput:'valor'}))$(el).value=bingo?.[k]??'';$('letrasInput').value=letters().join('');$('listaPremiosEscritos').value=Array.isArray(bingo?.premios)?bingo.premios.map(x=>typeof x==='string'?x:x.descricao||x.nome||x.valor||'').join(' • '):bingo?.premios||'';}
+for(const el of ['nomeBingoInput','dataInput','localInput','horaInput','valorInput','letrasInput','listaPremiosEscritos'])$(el).readOnly=true;
+function loaded(){refresh();if(liveCfg&&liveBingo&&liveCards){const bad=cards.filter(c=>!valid(c));msg('Bingo ativo nº '+id+' — '+bingo.nome+' | '+cards.length+' cartelas'+(bad.length?' | Cartelas inválidas: '+bad.map(c=>c.n).join(', '):!cards.length?' | Nenhuma cartela cadastrada.':' | Sincronizado'))}}
+function load(n){clear();id=n;const token=epoch;stops.push(onSnapshot(doc(db,'bingos','bingo_'+n),{includeMetadataChanges:true},s=>{if(token!==epoch)return;liveBingo=s.exists()&&!s.metadata.fromCache;if(!s.exists()){msg('Bingo não encontrado.');refresh();return}bingo=s.data();state=bingo.sorteioEstado||blank();fields();loaded()},e=>{liveBingo=false;fail(e);refresh()}));stops.push(onSnapshot(query(collection(db,'cartelas_publicas'),where('bingoId','==',n)),{includeMetadataChanges:true},s=>{if(token!==epoch)return;liveCards=!s.metadata.fromCache;cards=s.docs.map(d=>({...d.data(),key:d.id}));loaded()},e=>{liveCards=false;fail(e);refresh()}))}
+window.login=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('loginMsg').textContent=e.message);window.sair=()=>signOut(auth).catch(fail);
+onAuthStateChanged(auth,user=>{if(stopCfg)stopCfg();liveCfg=false;clear();$('loginBox').style.display='flex';if(!user)return;if(user.email?.toLowerCase()!=='caubitorres@gmail.com'||!user.emailVerified){$('loginMsg').textContent='Conta não autorizada.';signOut(auth);return}$('loginBox').style.display='none';stopCfg=onSnapshot(cfg,{includeMetadataChanges:true},s=>{liveCfg=!s.metadata.fromCache;const n=numberId(s.data()?.bingoAtivo);if(!Number.isSafeInteger(n)||n<1){clear();msg('Nenhum bingo ativo.');return}if(n!==id)load(n);else loaded()},e=>{liveCfg=false;fail(e);refresh()})});
+function drawState(old,n,participants,only){const balls=[...old.sorteados,n],prizes=[...old.premios],won=new Set(prizes.flatMap(p=>p.ganhadores)),armed=[],winners=[];const set=new Set(balls);for(const c of participants){if(won.has(c.n))continue;const hits=c.nums.filter(x=>set.has(x)).length;if(hits===24)armed.push(c.n);if(hits===25)winners.push(c.n)}if(winners.length)prizes.push({numero:prizes.length+1,pedra:n,ganhadores:winners});return {sorteados:balls,premios:prizes,armadas:armed,participantes:participants,somentePagas:only}}
+async function change(n,reset=false){if(!ready())return;const bid=id,token=epoch,expected=JSON.stringify(state),only=$('filtroPagas').checked;const pool=eligible().map(c=>({n:Number(c.n),nums:[c.b,c.i,c.n_col,c.g,c.o].flat().map(Number)}));if(!reset&&!state.sorteados.length&&!pool.length){alert('Nenhuma cartela participante. Confira o filtro.');return}if(!reset&&(!Number.isInteger(n)||n<1||n>75||state.sorteados.includes(n)))return;busy=true;refresh();try{await runTransaction(db,async tx=>{const a=await tx.get(cfg),ref=doc(db,'bingos','bingo_'+bid),b=await tx.get(ref);if(numberId(a.data()?.bingoAtivo)!==bid||!b.exists())throw Error('O bingo ativo mudou.');const old=b.data().sorteioEstado||blank();if(JSON.stringify(old)!==expected)throw Error('Sorteio alterado em outra tela. Tente novamente.');const next=reset?blank():drawState(old,n,old.sorteados.length?old.participantes:pool,old.sorteados.length?old.somentePagas:only);tx.update(ref,{sorteioEstado:next})});if(token===epoch&&!reset)falar(letters()[Math.floor((n-1)/15)]+' '+n)}catch(e){fail(e);alert(e.message)}finally{busy=false;refresh()}}
+window.sortear=()=>{if(!ready())return;const available=Array.from({length:75},(_,i)=>i+1).filter(n=>!state.sorteados.includes(n));if(available.length){const a=new Uint32Array(1),limit=Math.floor(4294967296/available.length)*available.length;do{crypto.getRandomValues(a)}while(a[0]>=limit);change(available[a[0]%available.length])}};
+window.inserirManual=()=>{if(!auto){change(Number($('inputNumero').value));$('inputNumero').value=''}};
+window.resetar=()=>{if(ready()&&confirm('Limpar somente o sorteio do bingo nº '+id+'? Cartelas e vendas serão preservadas.'))change(0,true)};
+window.toggleAutoMode=()=>{auto=!auto;$('btnAutoMode').textContent='SORTEIO AUTOMÁTICO: '+(auto?'ON':'OFF');$('btnAutoMode').className='btn-auto-toggle '+(auto?'auto-on':'auto-off');refresh()};
+function falar(t){if(sound&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}}
+window.toggleSom=()=>{sound=!sound;$('btnSom').textContent=sound?'🔊 ON':'🔇 OFF'};window.repetirAudio=()=>{const n=state?.sorteados.at(-1);if(n)falar(letters()[Math.floor((n-1)/15)]+' '+n)};
+window.salvarBackup=()=>{if(!state||!bingo)return;const url=URL.createObjectURL(new Blob([JSON.stringify({bingo:id,nome:bingo.nome,sorteio:state},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='sorteio_bingo_'+id+'.json';a.click();URL.revokeObjectURL(url)};
+$('filtroPagas').onchange=refresh;refresh();
+</script></body></html>
