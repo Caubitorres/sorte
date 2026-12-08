@@ -683,6 +683,7 @@ async function init() {
         document.getElementById('chavePixTexto').innerText = dadosBingo.pix || 'NÃO CADASTRADO';
 
         if (bancoRef(dadosBingo)) {
+            if(Number(bingoId)===6 && dadosBingo.privacidadePiloto!==true) throw Error('Conclua a migração 3B antes do teste.');
             document.getElementById('loading').style.display = 'none';
             const grade = document.getElementById('gradeCartelas');
             grade.textContent = 'Vendas deste bingo ainda não liberadas.';
@@ -721,7 +722,7 @@ function carregarCartelas() {
         unsubscribeCartelas();
     }
 
-    const ref = query(collection(db, 'cartelas_publicas'), where('bingoId', '==', Number(bingoId)));
+    const ref = query(collection(db, Number(bingoId)===6?'cartelas_privadas':'cartelas_publicas'), where('bingoId', '==', Number(bingoId)));
 
     unsubscribeCartelas = onSnapshot(ref, (snap) => {
         const grade = document.getElementById('gradeCartelas');
@@ -888,7 +889,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
 
             // --- FASE 1: APENAS LEITURAS ---
             for (const c of pedido) {
-                const ref = doc(db, 'cartelas_publicas', docIdCartela(bingoId, c.n));
+                const ref = doc(db, Number(bingoId)===6?'cartelas_privadas':'cartelas_publicas', docIdCartela(bingoId, c.n));
                 const snap = await transaction.get(ref);
 
                 const base = baseBanco?.find(x=>x.n===c.n);
@@ -914,6 +915,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
                 };
                 if (existe) transaction.update(ref,patch);
                 else transaction.set(ref,{bingoId:Number(bingoId),n:base.n,nBanco:base.nBanco,...patch});
+                if(Number(bingoId)===6) transaction.set(doc(db,'cartelas_disponibilidade',ref.id),{bingoId:6,n:base.n,status:'reservada'});
             }
             transaction.set(reservaRef, {
                 bingoId: Number(bingoId), nomeComprador: nome,
@@ -1089,6 +1091,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.4 — etapa 2 (piloto administrativo)</div>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.4 — etapa 3B (piloto privado)</div>
 </body>
 </html>

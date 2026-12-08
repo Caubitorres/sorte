@@ -137,7 +137,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.num[aria-disabled=true]{cursor:de
     </div>
 </div>
 
-</div><footer class="bp-footer">SIS Sorteios 3.7.3-piloto | Versão 2.5.8 | Desenvolvido por Caubí Torres</footer>
+</div><footer class="bp-footer">SIS Sorteios 3.7.4 — etapa 3B | Versão 2.5.9 | Desenvolvido por Caubí Torres</footer>
 <script type="module">
 import {setupTheme} from "./sis-tema.js?v=3.1";
 
@@ -181,11 +181,11 @@ function load(n){clear();id=n;const token=epoch;
  stops.push(onSnapshot(doc(db,'bingos','bingo_'+n),{includeMetadataChanges:true},async s=>{
  if(token!==epoch)return;liveBingo=s.exists()&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
  if(!s.exists()){msg('Bingo não encontrado.');refresh();return}
- bingo=s.data();state=pilot()?(pilotState??=blank()):(bingo.sorteioEstado||blank());fields();
+ bingo=s.data();if(n===6&&bingo.privacidadePiloto!==true){liveBingo=false;msg('Conclua a migração 3B.');refresh();return;}state=pilot()?(pilotState??=blank()):(bingo.sorteioEstado||blank());fields();
  const key=signature(bancoRef(bingo));
  if(key!==baseKey){baseKey=key;basePending=true;liveCards=false;cards=[];refresh();try{const result=await bases(db,bingo,n);if(token!==epoch||key!==baseKey)return;baseRows=result;basePending=false;reconcile()}catch(e){if(token===epoch&&key===baseKey){basePending=false;baseKey=null;liveCards=false;fail(e);refresh()}}}else reconcile();
  },e=>{if(token===epoch){liveBingo=false;fail(e);refresh()}}));
- stops.push(onSnapshot(query(collection(db,'cartelas_publicas'),where('bingoId','==',n)),{includeMetadataChanges:true},s=>{if(token!==epoch)return;occupationLive=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;occupationRows=s.docs.map(d=>({...d.data(),key:d.id}));reconcile()},e=>{if(token===epoch){occupationLive=liveCards=false;fail(e);refresh()}}))
+ stops.push(onSnapshot(query(collection(db,n===6?'cartelas_privadas':'cartelas_publicas'),where('bingoId','==',n)),{includeMetadataChanges:true},s=>{if(token!==epoch)return;occupationLive=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;occupationRows=s.docs.map(d=>({...d.data(),key:d.id}));reconcile()},e=>{if(token===epoch){occupationLive=liveCards=false;fail(e);refresh()}}))
 }
 window.login=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('loginMsg').textContent=e.message);window.sair=()=>signOut(auth).catch(fail);
 onAuthStateChanged(auth,user=>{if(stopCfg)stopCfg();liveCfg=false;clear();$('loginBox').style.display='flex';if(!user)return;if(user.email?.toLowerCase()!=='caubitorres@gmail.com'||!user.emailVerified){$('loginMsg').textContent='Conta não autorizada.';signOut(auth);return}$('loginBox').style.display='none';loadHistory();stopCfg=onSnapshot(cfg,{includeMetadataChanges:true},s=>{liveCfg=!s.metadata.fromCache;const n=numberId(s.data()?.bingoAtivo);if(!Number.isSafeInteger(n)||n<1){clear();msg('Nenhum bingo ativo.');return}activeId=n;if(!historyMode){if(n!==id)load(n);else loaded()}else refresh()},e=>{liveCfg=false;fail(e);refresh()})});
