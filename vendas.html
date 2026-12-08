@@ -268,7 +268,7 @@
         <section id="sessaoUsuario" class="bg-gradient-to-br from-slate-50 to-white p-6 rounded-3xl border border-slate-200 mb-8 shadow-sm">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                    <input type="text" id="compNome" placeholder="Nome e Sobrenome" class="p-4 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm font-semibold shadow-sm">
+                    <input type="text" id="compNome" placeholder="Nome do responsável pela reserva" class="p-4 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm font-semibold shadow-sm">
                 </div>
                 <div class="flex flex-col gap-1">
                     <input type="tel" id="compZap" placeholder="WhatsApp (84) 99999-9999" class="p-4 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm font-semibold shadow-sm">
@@ -379,6 +379,12 @@ const db = getFirestore(app);
 let bingoId = null;
 let valorUnitario = 0;
 let selecionadas = [];
+const participantes = new Map();
+let enviando = false;
+const telefone = v => String(v || '').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+const escapeHTML = v => String(v ?? '').replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const nomeCartela = c => c.nomeComprador || c.comprador || '';
+const dezenasCartela = c => ['b','i','n_col','g','o'].flatMap(k=>Array.isArray(c[k])?c[k]:[]).join(' ');
 let dadosBingo = {};
 let bloqueado = false;
 let todasCartelasDados = [];
@@ -517,7 +523,7 @@ function traduzirStatus(status) {
 window.imprimirLote = () => {
     const zapDigitado = document.getElementById('compZap').value;
     const zapSalvo = localStorage.getItem('user_zap');
-    const zapParaBusca = (zapDigitado || zapSalvo || '').replace(/\D/g, '');
+    const zapParaBusca = telefone(zapDigitado || zapSalvo);
 
     if (zapParaBusca && bingoId) {
         const url = `cartela_impressao.html?id=${bingoId}&whats=${zapParaBusca}`;
@@ -543,7 +549,7 @@ window.limparDados = () => {
 window.verMinhasCartelas = async () => {
     const zapDigitado = document.getElementById('compZap').value;
     const zapSalvo = localStorage.getItem('user_zap');
-    const zapParaBusca = (zapDigitado || zapSalvo || '').replace(/\D/g, '');
+    const zapParaBusca = telefone(zapDigitado || zapSalvo);
 
     if (zapParaBusca.length < 8) {
         alert('Por favor, digite seu número de WhatsApp primeiro!');
@@ -551,7 +557,7 @@ window.verMinhasCartelas = async () => {
     }
 
     const cartelasEncontradas = todasCartelasDados.filter(c => {
-        const zapCartela = (c.whatsapp || c.whatsappComprador || '').replace(/\D/g, '');
+        const zapCartela = telefone(c.whatsapp || c.whatsappComprador);
 
         return (
             Number(c.bingoId) === Number(bingoId) &&
@@ -591,7 +597,7 @@ window.verMinhasCartelas = async () => {
             .sort((a,b) => Number(a.n) - Number(b.n))
             .forEach(c => {
 
-            const dezenas = [...c.b, ...c.i, ...c.n_col, ...c.g, ...c.o].join(' ');
+            const dezenas = dezenasCartela(c);
             const numCartela = String(c.n).padStart(2,'0');
 
             container.innerHTML += `
@@ -600,6 +606,7 @@ window.verMinhasCartelas = async () => {
                         Cartela ${numCartela}
                         <span class="text-[10px] text-gray-400">(${(c.status || '').toUpperCase()})</span>
                     </div>
+                    <div class="font-semibold text-slate-800 mb-1">${escapeHTML(nomeCartela(c) || "Participante não informado")}</div>
                     <div class="text-purple-600 font-mono text-[12px] break-words leading-relaxed">
                         ${dezenas}
                     </div>
@@ -668,6 +675,11 @@ async function init() {
         document.getElementById('txtStatusBingo').innerText = traduzirStatus(dadosBingo.status);
         document.getElementById('chavePixTexto').innerText = dadosBingo.pix || 'NÃO CADASTRADO';
 
+        if (dadosBingo.bancoCartelas?.versao === 1) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('gradeCartelas').textContent = 'Vendas deste bingo ainda não liberadas.';
+            return;
+        }
         carregarCartelas();
     } catch (e) {
         console.error(e);
@@ -714,7 +726,7 @@ function carregarCartelas() {
             const ocupada = ['reservada', 'vendida', 'paga'].includes(status);
 
             div.className = `cartela-item ${ocupada ? status : 'livre'}`;
-            div.dataset.whatsapp = (c.whatsapp || c.whatsappComprador || '').replace(/\D/g, '');
+            div.dataset.whatsapp = telefone(c.whatsapp || c.whatsappComprador);
 
             if (ocupada) {
                 // EXIBE O NOME MASCARADO (EX: JOÃO S.) CASO EXISTA NO BANCO, SENÃO EXIBE O STATUS
@@ -727,13 +739,14 @@ function carregarCartelas() {
                 div.innerHTML = `
                     <span class="text-[10px] mb-0.5 text-white">${c.n}</span>
                     <span class="text-[8px] uppercase truncate px-1 font-bold w-full text-center text-white">
-                        ${textoExibicao}
+                        ${escapeHTML(textoExibicao)}
                     </span>
                 `;
             } else {
                 div.innerText = c.n;
+                if(selecionadas.some(s=>Number(s.n)===Number(c.n))) div.classList.add("selecionada");
                 div.onclick = () => {
-                    if (bloqueado) return;
+                    if (bloqueado || enviando) return;
 
                     document.getElementById('tituloCarrinho').innerText = 'Resumo do Pedido';
                     document.getElementById('controlesCarrinho').classList.remove('hidden');
@@ -741,6 +754,7 @@ function carregarCartelas() {
                     const i = selecionadas.findIndex(s => s.n === c.n);
                     if (i > -1) {
                         selecionadas.splice(i, 1);
+                        participantes.delete(Number(c.n));
                         div.classList.remove('selecionada');
                     } else {
                         selecionadas.push(c);
@@ -780,6 +794,10 @@ function renderCarrinho() {
             });
         }
 
+        const aviso = document.createElement('p');
+        aviso.textContent = 'Informe o participante de cada cartela, se for outra pessoa. Em branco, fica o nome do responsável.';
+        aviso.className = 'text-slate-600 text-xs';
+        container.append(aviso);
         selecionadas.sort((a,b)=>Number(a.n)-Number(b.n)).forEach(c => {
             const dezenas = [...c.b, ...c.i, ...c.n_col, ...c.g, ...c.o]
                 .map(n => String(n).padStart(2, '0'))
@@ -787,7 +805,8 @@ function renderCarrinho() {
 
             const numCartela = String(c.n).padStart(2,'0');
 
-            container.innerHTML += `
+            const item = document.createElement("div");
+            item.innerHTML = `
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-100 text-[12px] leading-relaxed break-words shadow-sm">
                     <span class="text-blue-800 font-black">
                         Cartela ${numCartela} -
@@ -797,6 +816,16 @@ function renderCarrinho() {
                     </span>
                 </div>
             `;
+            const label = document.createElement('label');
+            label.className = 'block mt-1 text-xs font-semibold';
+            label.textContent = 'Participante da cartela ' + numCartela;
+            const input = document.createElement('input');
+            input.type = 'text'; input.maxLength = 100;
+            input.className = 'block w-full border rounded-lg p-2 mt-1';
+            input.placeholder = 'Mesmo nome do responsável';
+            input.value = participantes.get(Number(c.n)) || '';
+            input.oninput = () => participantes.set(Number(c.n),input.value);
+            label.append(input); item.append(label); container.append(item);
         });
     } else {
         cart.classList.add('translate-y-full');
@@ -807,10 +836,15 @@ document.getElementById('btnConfirmar').onclick = async () => {
     const nome = document.getElementById('compNome').value.trim();
     const zap = document.getElementById('compZap').value.trim();
 
-    if (!nome || zap.length < 10) {
+    if (enviando || bloqueado || !selecionadas.length || dadosBingo.bancoCartelas?.versao === 1) return;
+    if (!nome || ![10,11].includes(telefone(zap).length)) {
         return alert('Preencheu Nome, sobrenome e WhatsApp corretamente?.');
     }
 
+    enviando = true;
+    document.getElementById('btnConfirmar').disabled = true;
+    const pedido = selecionadas.map(c=>({n:Number(c.n),nome:(participantes.get(Number(c.n)) || '').trim() || nome}));
+    const reservaRef = doc(collection(db, 'reservas_privadas'));
     document.getElementById('loading').style.display = 'flex';
 
     try {
@@ -818,7 +852,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
             const referencias = [];
 
             // --- FASE 1: APENAS LEITURAS ---
-            for (const c of selecionadas) {
+            for (const c of pedido) {
                 const ref = doc(db, 'cartelas_publicas', docIdCartela(bingoId, c.n));
                 const snap = await transaction.get(ref);
 
@@ -831,33 +865,30 @@ document.getElementById('btnConfirmar').onclick = async () => {
                     throw new Error(`Cartela ${c.n} acabou de ser reservada por outra pessoa.`);
                 }
 
-                referencias.push(ref);
+                referencias.push({ref, nome:c.nome});
             }
 
             // --- FASE 2: APENAS ESCRITAS ---
-            for (const ref of referencias) {
+            for (const {ref,nome: participante} of referencias) {
                 transaction.update(ref, {
                     status: 'reservada',
-                    nomeComprador: nome,
-                    comprador: nome,
-                    whatsapp: zap.replace(/\D/g, ''),
-                    whatsappComprador: zap.replace(/\D/g, ''),
+                    nomeComprador: participante,
+                    comprador: participante,
+                    whatsapp: telefone(zap),
+                    whatsappComprador: telefone(zap),
                     dataReserva: serverTimestamp()
                 });
             }
+            transaction.set(reservaRef, {
+                bingoId: Number(bingoId), nomeComprador: nome,
+                whatsapp: telefone(zap), cartelas: pedido.map(c=>c.n),
+                status: 'reservada', dataReserva: serverTimestamp()
+            });
         });
-
+        bloqueado = true;
         localStorage.setItem('user_nome', nome);
         localStorage.setItem('user_zap', zap);
 
-        const reservaRef = await addDoc(collection(db, 'reservas_privadas'), {
-            bingoId: Number(bingoId),
-            nomeComprador: nome,
-            whatsapp: zap.replace(/\D/g, ''),
-            cartelas: selecionadas.map(c => Number(c.n)),
-            status: 'reservada',
-            dataReserva: serverTimestamp()
-        });
         localStorage.setItem('reserva_id', reservaRef.id);
 
         const totalCalculado = selecionadas.length * valorUnitario;
@@ -950,6 +981,8 @@ document.getElementById('btnConfirmar').onclick = async () => {
         console.error(e);
         alert(e.message || 'Erro ao reservar cartela.');
     } finally {
+        enviando = false;
+        document.getElementById('btnConfirmar').disabled = bloqueado;
         document.getElementById('loading').style.display = 'none';
     }
 };
@@ -962,7 +995,7 @@ document.getElementById('btnCopiarPix').onclick = () => {
 
 document.getElementById('btnWhatsConfirmar').onclick = () => {
     const nome = document.getElementById('compNome').value;
-    const cartelas = selecionadas.map(c => c.n).join(', ');
+    const cartelas = selecionadas.map(c => `${c.n} - ${(participantes.get(Number(c.n)) || '').trim() || nome}`).join('\n');
 
     const valorTotal = (selecionadas.length * valorUnitario).toLocaleString('pt-BR', {
         style: 'currency',
@@ -1020,5 +1053,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.4 — etapa 1</div>
 </body>
 </html>
