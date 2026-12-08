@@ -361,7 +361,7 @@ import {
     query,
     where,
     getDocs,
-    serverTimestamp
+    serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -913,7 +913,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
                     whatsappComprador: telefone(zap),
                     dataReserva: serverTimestamp()
                 };
-                if (existe) transaction.update(ref,patch);
+                if (existe) transaction.update(ref,Number(bingoId)===6?{...patch,chaveConsulta:deleteField()}:patch);
                 else transaction.set(ref,{bingoId:Number(bingoId),n:base.n,nBanco:base.nBanco,...patch});
                 if(Number(bingoId)===6) transaction.set(doc(db,'cartelas_disponibilidade',ref.id),{bingoId:6,n:base.n,status:'reservada'});
             }
