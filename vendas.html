@@ -373,7 +373,13 @@ const firebaseConfig = {
     appId: "1:755685896288:web:5fa9b3befec5d2bdb59305"
 };
 
+import {getAuth, GoogleAuthProvider, signInWithPopup} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import {bases, combinar, bancoRef} from './sis-integracao.mjs';
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let baseBanco = null;
+let pilotoAutorizado = false;
+const adminPiloto = u => u?.emailVerified === true && u.email === 'caubitorres@gmail.com';
 const db = getFirestore(app);
 
 let bingoId = null;
@@ -521,6 +527,7 @@ function traduzirStatus(status) {
 }
 
 window.imprimirLote = () => {
+    if (baseBanco) { alert('Impressão pública do banco permanente ainda não integrada. Use Controle > Imprimir cartelas.'); return; }
     const zapDigitado = document.getElementById('compZap').value;
     const zapSalvo = localStorage.getItem('user_zap');
     const zapParaBusca = telefone(zapDigitado || zapSalvo);
@@ -675,9 +682,30 @@ async function init() {
         document.getElementById('txtStatusBingo').innerText = traduzirStatus(dadosBingo.status);
         document.getElementById('chavePixTexto').innerText = dadosBingo.pix || 'NÃO CADASTRADO';
 
-        if (dadosBingo.bancoCartelas?.versao === 1) {
+        if (bancoRef(dadosBingo)) {
             document.getElementById('loading').style.display = 'none';
-            document.getElementById('gradeCartelas').textContent = 'Vendas deste bingo ainda não liberadas.';
+            const grade = document.getElementById('gradeCartelas');
+            grade.textContent = 'Vendas deste bingo ainda não liberadas.';
+            if (urlParams.get('teste') !== '1' || dadosBingo.status !== 'rascunho' || dadosBingo.pilotoBanco !== true) return;
+            const aviso = document.createElement('p');
+            aviso.textContent = 'TESTE ADMINISTRATIVO — reservas reais de teste, sem liberação pública.';
+            aviso.className = 'p-3 bg-amber-100 text-amber-900 font-bold';
+            grade.before(aviso);
+            const btn = document.createElement('button');
+            btn.textContent = 'Entrar com Google para testar';
+            btn.className = 'p-3 bg-blue-700 text-white rounded-lg';
+            grade.append(btn);
+            btn.onclick = async () => {
+                btn.disabled = true;
+                try {
+                    await auth.authStateReady();
+                    if (!adminPiloto(auth.currentUser)) await signInWithPopup(auth, new GoogleAuthProvider());
+                    if (!adminPiloto(auth.currentUser)) throw Error('Conta não autorizada para o banco permanente.');
+                    baseBanco = await bases(db, dadosBingo, Number(bingoId));
+                    pilotoAutorizado = true;
+                    carregarCartelas();
+                } catch(e) { alert(e.message); btn.disabled = false; }
+            };
             return;
         }
         carregarCartelas();
@@ -704,9 +732,10 @@ function carregarCartelas() {
         let totalReservadas = 0;
         let totalPagas = 0;
 
-        snap.forEach(d => {
-            const c = d.data();
-            todasCartelasDados.push(c);
+        try {
+        todasCartelasDados = combinar(baseBanco, snap.docs.map(d => ({...d.data(), key:d.id})));
+        } catch(e) { grade.textContent = e.message; document.getElementById('loading').style.display='none'; return; }
+        todasCartelasDados.forEach(c => {
 
             const status = (c.status || 'livre').toLowerCase();
             if (status === 'reservada') totalReservadas++;
@@ -836,7 +865,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
     const nome = document.getElementById('compNome').value.trim();
     const zap = document.getElementById('compZap').value.trim();
 
-    if (enviando || bloqueado || !selecionadas.length || dadosBingo.bancoCartelas?.versao === 1) return;
+    if (enviando || bloqueado || !selecionadas.length || (bancoRef(dadosBingo) && (!pilotoAutorizado || !adminPiloto(auth.currentUser)))) return;
     if (!nome || ![10,11].includes(telefone(zap).length)) {
         return alert('Preencheu Nome, sobrenome e WhatsApp corretamente?.');
     }
@@ -850,34 +879,41 @@ document.getElementById('btnConfirmar').onclick = async () => {
     try {
         await runTransaction(db, async (transaction) => {
             const referencias = [];
+            if (baseBanco) {
+                const bs = await transaction.get(doc(db,'bingos',docIdBingo(bingoId)));
+                const atual = bs.data();
+                const a = bancoRef(atual), b = bancoRef(dadosBingo);
+                if (!bs.exists() || !a || atual.status !== 'rascunho' || atual.pilotoBanco !== true || !['versao','inicio','fim','totalBanco'].every(k=>a[k]===b[k]) || (parseFloat(atual.valor)||0)!==valorUnitario) throw Error('Bingo alterado. Recarregue a página.');
+            }
 
             // --- FASE 1: APENAS LEITURAS ---
             for (const c of pedido) {
                 const ref = doc(db, 'cartelas_publicas', docIdCartela(bingoId, c.n));
                 const snap = await transaction.get(ref);
 
-                if (!snap.exists()) {
-                    throw new Error(`Cartela ${c.n} não existe.`);
-                }
-
-                const dados = snap.data();
+                const base = baseBanco?.find(x=>x.n===c.n);
+                if (!snap.exists() && !base) throw new Error(`Cartela ${c.n} não existe.`);
+                const dados = snap.exists() ? snap.data() : {};
+                if (base && snap.exists() && dados.nBanco !== base.nBanco) throw Error('Referência da cartela divergente.');
                 if ((dados.status || 'livre') !== 'livre') {
                     throw new Error(`Cartela ${c.n} acabou de ser reservada por outra pessoa.`);
                 }
 
-                referencias.push({ref, nome:c.nome});
+                referencias.push({ref, nome:c.nome, existe:snap.exists(), base});
             }
 
             // --- FASE 2: APENAS ESCRITAS ---
-            for (const {ref,nome: participante} of referencias) {
-                transaction.update(ref, {
+            for (const {ref,nome: participante,existe,base} of referencias) {
+                const patch = {
                     status: 'reservada',
                     nomeComprador: participante,
                     comprador: participante,
                     whatsapp: telefone(zap),
                     whatsappComprador: telefone(zap),
                     dataReserva: serverTimestamp()
-                });
+                };
+                if (existe) transaction.update(ref,patch);
+                else transaction.set(ref,{bingoId:Number(bingoId),n:base.n,nBanco:base.nBanco,...patch});
             }
             transaction.set(reservaRef, {
                 bingoId: Number(bingoId), nomeComprador: nome,
@@ -1053,6 +1089,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.4 — etapa 1</div>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.4 — etapa 2 (piloto administrativo)</div>
 </body>
 </html>
