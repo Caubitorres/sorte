@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIS Sorteios | Vendas — teste visual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body { 
+            background: radial-gradient(circle at top, #e0ecff 0%, #f8fafc 45%, #eef2f7 100%);
+            min-height: 100vh;
+        }
+        .cartela-item { transition: all 0.22s ease; cursor: pointer; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; font-weight: 800; border: 1.5px solid #e5e7eb; background: rgba(255,255,255,0.96); box-shadow: 0 10px 24px rgba(15,23,42,0.06); }
+        .cartela-item.livre { border-color: #86efac; color: #15803d; background: linear-gradient(to bottom, #ffffff, #f0fdf4); }
+        .cartela-item.selecionada { background: linear-gradient(135deg, #2563eb, #7c3aed) !important; color: white !important; border-color: #1d4ed8 !important; transform: scale(1.05); z-index: 10; }
+        .cartela-item.reservada { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: white !important; border: none; cursor: not-allowed; }
+        .cartela-item.paga, .cartela-item.vendida { background: linear-gradient(135deg, #ef4444, #b91c1c) !important; color: white !important; border: none; cursor: not-allowed; }
+        
+        .cartela-item.minha-cartela { 
+            background-color: #8b5cf6 !important; 
+            color: white !important; 
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .cartela-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(15,23,42,0.10);
+        }
+
+        .cartela-item.selecionada:hover,
+        .cartela-item.reservada:hover,
+        .cartela-item.paga:hover,
+        .cartela-item.vendida:hover {
+            transform: scale(1.04);
+        }
+
+        #gradeCartelas { display: grid; grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)); gap: 12px; }
+        #loading { position: fixed; inset: 0; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.04); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .hidden { display: none; }
+        .secao-titulo { font-size: 15px; color: #0f172a; border-left: 4px solid #2563eb; padding-left: 10px; margin-bottom: 15px; text-transform: uppercase; font-weight: bold; display: flex; align-items: center; justify-content: space-between; }
+
+        @media (max-width: 640px) {
+            body { padding-left: 6px; padding-right: 6px; }
+            #gradeCartelas { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+            .cartela-item { height: 58px; border-radius: 18px; font-size: 14px; }
+            #txtNomeBingo { font-size: 2rem; }
+            .secao-titulo { font-size: 13px; align-items: flex-start; gap: 10px; }
+            .secao-titulo .flex { flex-wrap: wrap; justify-content: flex-end; }
+            #carrinho { padding: 16px; }
+            #listaDezenasContainer { max-height: 160px; }
+            #controlesCarrinho { align-items: stretch; }
+            #btnConfirmar { width: 100%; padding-top: 14px; padding-bottom: 14px; }
+            #txtTotal { font-size: 1.55rem; }
+        }
+
+        input {
+            transition: all 0.2s ease;
+        }
+
+        input:focus {
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+        }
+
+        button {
+            transition: all 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .cartela-item.livre::after {
+            content: "livre";
+            font-size: 8px;
+            text-transform: uppercase;
+            margin-top: 1px;
+            opacity: .65;
+            letter-spacing: .04em;
+        }
+
+        .cartela-item.selecionada::after,
+        .cartela-item.reservada::after,
+        .cartela-item.paga::after,
+        .cartela-item.vendida::after {
+            content: "";
+            display: none;
+        }
+
+
+        .info-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            padding: 7px 12px;
+            box-shadow: 0 6px 16px rgba(15,23,42,.05);
+            font-size: 12px;
+            font-weight: 800;
+            color: #334155;
+        }
+
+        .premios-box {
+            background: linear-gradient(135deg, #fff7ed, #ffffff);
+            border: 1px solid #fed7aa;
+            border-radius: 18px;
+            padding: 10px 14px;
+            box-shadow: 0 8px 20px rgba(251,146,60,.08);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 14px !important;
+                margin-bottom: 18px !important;
+            }
+
+            #txtNomeBingo {
+                font-size: 1.85rem !important;
+                line-height: 1.05 !important;
+                margin-bottom: 8px !important;
+            }
+
+            .info-chip {
+                flex: 1 1 calc(50% - 6px);
+                justify-content: center;
+                font-size: 10px;
+                padding: 6px 8px;
+                min-height: 34px;
+                white-space: nowrap;
+            }
+
+            .status-pill {
+                font-size: 10px;
+                padding: 5px 10px;
+            }
+
+            .premios-box {
+                margin-top: 10px !important;
+                padding: 8px 10px;
+                font-size: 11px;
+                max-height: 58px;
+                overflow-y: auto;
+            }
+        }
+
+    
+
+        @media (max-width: 640px) {
+
+            #txtLocal {
+                max-width: 95%;
+                line-height: 1.2;
+            }
+
+            .status-pill {
+                font-size: 10px;
+                padding: 5px 10px;
+            }
+
+            .premios-box {
+                margin-top: 10px !important;
+                padding: 8px 10px;
+                font-size: 11px;
+                max-height: 58px;
+                overflow-y: auto;
+            }
+        }
+
+
+
+        @media (max-width: 640px) {
+            header {
+                padding: 13px !important;
+                margin-bottom: 16px !important;
+            }
+
+            header .max-w-2xl {
+                font-size: 12px !important;
+                line-height: 1.4 !important;
+                padding-left: 4px;
+                padding-right: 4px;
+            }
+
+            .premios-box {
+                margin-top: 8px !important;
+                padding: 7px 9px !important;
+                font-size: 11px !important;
+                line-height: 1.25 !important;
+            }
+        }
+
+</style>
+<style>[hidden]{display:none!important}</style><style>
+/* Prévia visual SIS Sorteios 3.8.5 — somente apresentação */
+:root{--sis-main:#142333;--sis-secondary:#26394e;--sis-accent:#efa824;--sis-bg:#edf2f8;--sis-on-main:#fff;--sis-on-accent:#142333}
+body{background:var(--sis-bg);color:var(--sis-main);font-family:system-ui,sans-serif}
+body > .max-w-4xl{max-width:1100px;background:#fff;border:1px solid #dce4ee;border-radius:12px;box-shadow:0 3px 16px #1423330c;padding:20px;margin:16px auto 0}
+.sis-public-brand{background:var(--sis-main);color:var(--sis-on-main);border-bottom:3px solid var(--sis-accent);border-radius:0 0 10px 10px;padding:12px 16px}
+.sis-public-brand-inner{max-width:1100px;margin:auto;display:flex;align-items:center;gap:10px}
+.sis-public-mark{display:grid;place-items:center;background:var(--sis-accent);color:var(--sis-on-accent);width:38px;height:38px;border-radius:50%;font-size:24px;font-weight:800;flex:none}
+.sis-public-brand strong{font-size:20px;line-height:1.1;display:block}.sis-public-brand strong b{color:var(--sis-accent)}.sis-public-brand small{font-size:11px;display:block}
+body > .max-w-4xl > header{background:#fff;border:1px solid #e1e7ee;border-top:3px solid var(--sis-accent);border-radius:10px;box-shadow:none;padding:18px;margin-bottom:14px}
+#txtNomeBingo{font-size:clamp(1.45rem,3.4vw,2.1rem);font-weight:800;letter-spacing:normal;color:var(--sis-main)}
+header .max-w-2xl{margin-top:10px;max-width:100%;font-weight:500;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;align-items:start}
+header .max-w-2xl > div{margin:0!important;overflow-wrap:anywhere}
+header .max-w-2xl span{font-weight:600}
+.premios-box{background:#fff9ed;border:1px solid #ecd9ad;border-radius:8px;box-shadow:none;padding:10px 12px;max-height:none!important;overflow:visible!important}
+body > .max-w-4xl > nav{justify-content:stretch;gap:8px;margin-bottom:16px}
+body > .max-w-4xl > nav > *{flex:1 1 160px;text-align:center;background:var(--sis-secondary);color:white;border-radius:8px;padding:11px 12px;font-weight:650;font-size:14px}
+#go-buy{background:var(--sis-accent);color:var(--sis-on-accent)}
+#go-live{background:var(--sis-main)}
+.secao-titulo{border-left-color:var(--sis-accent);color:var(--sis-main);margin-bottom:10px;font-size:14px;letter-spacing:.01em}
+#sessaoUsuario{background:#f5f7fa;border-radius:10px;padding:14px;margin-bottom:18px;box-shadow:none}
+#sessaoUsuario input{border-radius:7px;padding:11px 12px;box-shadow:none;font-weight:500;min-height:44px}
+#sales-section > div:nth-child(2){border-radius:8px;box-shadow:none;padding:12px;margin-bottom:12px;gap:10px}
+#gradeCartelas{gap:8px;margin-bottom:8px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+.cartela-item{height:56px;border-radius:8px;box-shadow:none;font-size:16px;transition:background .15s,box-shadow .15s}
+.cartela-item.livre{background:#f2fbf5;border-color:#8ccaa4;color:#176438}
+.cartela-item.selecionada{background:var(--sis-secondary)!important;border-color:var(--sis-secondary)!important;color:white!important;transform:none;box-shadow:inset 0 0 0 2px var(--sis-accent)}
+.cartela-item.reservada{background:#a16207!important}.cartela-item.paga,.cartela-item.vendida{background:#b91c1c!important}
+.cartela-item:hover,.cartela-item.selecionada:hover,.cartela-item.reservada:hover,.cartela-item.paga:hover,.cartela-item.vendida:hover{transform:none;box-shadow:0 2px 5px #14233320}
+#sales-section .bg-\[\#7dd3fc\]{background:var(--sis-secondary)!important}
+#sales-closed{background:#f5f7fa;border-radius:10px;padding:18px;margin-bottom:0}
+#sales-closed button,#btnConfirmar{background:var(--sis-secondary);color:#fff;border-radius:8px;box-shadow:none}
+#carrinho{border-top:3px solid var(--sis-accent);border-radius:14px 14px 0 0;max-height:90dvh;overflow-y:auto;box-shadow:0 -6px 24px #14233320}
+#btnConfirmar{background:var(--sis-accent);color:var(--sis-on-accent)}
+#btnWhatsConfirmar,#btnCopiarPix,#boxQrCode{border-radius:8px;box-shadow:none}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--sis-accent);outline-offset:2px;box-shadow:none}
+@media(max-width:640px){body{padding-left:0;padding-right:0}.sis-public-brand{padding:9px 12px}.sis-public-brand strong{font-size:18px}body > .max-w-4xl{margin:10px 8px 0;padding:12px}body > .max-w-4xl > header{padding:12px!important;margin-bottom:12px!important}#txtNomeBingo{font-size:1.55rem!important}header .max-w-2xl{grid-template-columns:1fr;gap:4px}body > .max-w-4xl > nav > *{flex-basis:120px;font-size:12px;padding:10px 7px}#gradeCartelas{grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.cartela-item{height:54px}.secao-titulo{flex-wrap:wrap}#sessaoUsuario{padding:10px}}
+</style></head>
+<body class="pb-40 font-sans">
+<div class="sis-public-brand"><div class="sis-public-brand-inner"><span class="sis-public-mark" aria-hidden="true">S</span><div><strong>SIS <b>SORTEIOS</b></strong><small>Sistema Integrado de Sorteios</small></div></div></div>
+
+    <div id="loading">
+        <div class="animate-spin rounded-full h-10 w-10 border-t-4 border-blue-600 mb-2"></div>
+        <p class="text-[10px] font-bold text-gray-400 uppercase text-center">Sincronizando dados...</p>
+    </div>
+
+    <div class="max-w-4xl mx-auto p-5 md:p-7 bg-white/95 backdrop-blur mt-6 rounded-[34px] shadow-2xl border border-white/80">
+        <header class="text-center mb-6 pb-6 border-b border-slate-100 bg-gradient-to-br from-slate-50 to-white rounded-[28px] p-6 shadow-sm">
+            <h1 id="txtNomeBingo" class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight uppercase leading-tight">BINGO</h1>
+            
+            
+            <div class="mt-4 max-w-2xl mx-auto text-left text-[13px] md:text-[14px] font-bold text-slate-700 leading-relaxed space-y-1.5 px-1">
+
+                <div>
+                    <span class="font-black text-slate-500 uppercase">Data:</span>
+                    <span id="txtData" class="text-slate-900 font-black">--/--/----</span>
+                    <span class="mx-2 text-slate-300">|</span>
+                    <span class="font-black text-slate-500 uppercase">Hora:</span>
+                    <span id="txtHora" class="text-slate-900 font-black">--:--</span>
+                </div>
+
+                <div>
+                    <span class="font-black text-slate-500 uppercase">Local:</span>
+                    <span id="txtLocal" class="text-slate-900 font-black uppercase">CARREGANDO...</span>
+                </div>
+
+                <div>
+                    <span class="font-black text-slate-500 uppercase">Bingo:</span>
+                    <span id="txtNumeroBingo" class="text-slate-900 font-black">--</span>
+                    <span class="px-1 text-slate-500">-</span>
+                    <span id="txtStatusBingo" class="text-slate-900 font-black uppercase">CARREGANDO...</span>
+                </div>
+
+                <div>
+                    <span class="font-black text-emerald-700 uppercase">Valor da cartela:</span>
+                    <span class="font-black text-emerald-800">R$ <span id="txtValor">0,00</span></span>
+                </div>
+
+            </div>
+
+<div class="premios-box mt-3 text-[13px] text-slate-700 leading-snug text-center">
+                <span class="font-black text-orange-700 uppercase">🏆 Prêmios:</span>
+                <span id="txtPremios" class="text-slate-900 font-black">CARREGANDO...</span>
+            </div>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 mb-4" aria-label="Acesso ao bingo"><button id="go-buy" type="button" onclick="document.getElementById('sales-section').scrollIntoView({block:'start'})" class="bg-blue-700 text-white rounded-lg px-4 py-3 font-bold" hidden>Comprar cartelas</button><button type="button" onclick="verMinhasCartelas()" class="bg-purple-700 text-white rounded-lg px-4 py-3 font-bold">Minhas cartelas</button><a id="go-live" hidden class="bg-slate-800 text-white rounded-lg px-4 py-3 font-bold" target="_blank" rel="noopener">Acompanhar sorteio</a></nav><div class="secao-titulo">
+            <span>1. Identificação</span>
+            <div class="flex gap-2">
+                <button onclick="verMinhasCartelas()" class="text-[10px] bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-lg font-black transition-all shadow-sm">
+                    🔍 VER MINHAS CARTELAS
+                </button>
+                <button onclick="limparDados()" class="text-[10px] bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-lg font-black transition-all shadow-sm">
+                    ✕ LIMPAR
+                </button>
+            </div>
+        </div>
+
+        <section id="sessaoUsuario" class="bg-gradient-to-br from-slate-50 to-white p-6 rounded-3xl border border-slate-200 mb-8 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1">
+                    <input type="text" id="compNome" placeholder="Nome do responsável pela reserva" class="p-4 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm font-semibold shadow-sm">
+                </div>
+                <div class="flex flex-col gap-1">
+                    <input type="tel" id="compZap" placeholder="WhatsApp (84) 99999-9999" class="p-4 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm font-semibold shadow-sm">
+                </div>
+            </div>
+        </section>
+<div id="sales-closed" hidden class="border border-slate-200 rounded-2xl p-5 text-center mb-6"><h2 id="closed-title" class="font-black text-xl"></h2><p id="closed-text" class="mt-2 text-slate-600"></p><button type="button" onclick="verMinhasCartelas()" class="mt-3 bg-blue-700 text-white rounded-lg px-4 py-3 font-bold">Consultar minhas cartelas</button></div><div id="sales-section" hidden><div class="secao-titulo"><span>2. Escolha sua Cartela</span></div>
+
+        <div class="flex flex-wrap justify-between items-center p-5 bg-white border border-slate-200 rounded-3xl mb-6 shadow-md shadow-slate-100">
+            <div class="flex flex-wrap gap-3 text-xs font-black uppercase">
+                <span class="text-green-600">Livres: <span id="totalLivres">0</span></span>
+                <span class="text-yellow-600">Reserv.: <span id="totalReservadas">0</span></span>
+                <span class="text-red-600">Pagas: <span id="totalPagas">0</span></span>
+            </div>
+            <div class="flex flex-wrap gap-3 text-[10px] text-slate-500 font-black uppercase">
+                <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full border-2 border-green-500"></div> Livre</div>
+                <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-yellow-500"></div> Reservada</div>
+                <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div> Paga</div>
+                <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-slate-800"></div> Seleção</div>
+            </div>
+        </div>
+
+        <div id="gradeCartelas" class="mb-10"></div></div>
+    </div>
+
+    <div id="carrinho" class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 p-5 md:p-6 shadow-[0_-18px_40px_rgba(15,23,42,0.14)] transform translate-y-full transition-transform duration-300 z-50 rounded-t-[34px] border-x">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
+                <h3 class="font-black text-slate-800 uppercase text-sm tracking-wider" id="tituloCarrinho">Resumo do Pedido</h3>
+                <button onclick="document.getElementById('carrinho').classList.add('translate-y-full')" class="text-xs text-gray-400 hover:text-red-500 font-black uppercase transition-colors bg-slate-50 px-3 py-1.5 rounded-lg">Fechar ✕</button>
+            </div>
+
+            <div id="etapaReserva">
+                <div id="listaDezenasContainer" class="max-h-32 overflow-y-auto mb-4 text-[12px] space-y-2"></div>
+
+                <div id="controlesCarrinho" class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-2">
+                    <div class="text-center sm:text-left">
+                        <p id="txtQuantResumo" class="text-[10px] font-bold uppercase text-gray-400">0 CARTELAS SELECIONADAS</p>
+                        <p id="txtTotal" class="text-2xl font-black text-green-600">R$ 0,00</p>
+                    </div>
+                    <button id="btnConfirmar" class="w-full sm:w-auto bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 hover:opacity-95 text-white font-bold px-10 py-4 rounded-xl text-sm uppercase transition-all active:scale-95 shadow-xl shadow-blue-100">
+                        RESERVAR AGORA
+                    </button>
+                </div>
+            </div>
+
+            <div id="etapaPagamento" class="hidden">
+                <div class="text-center mb-4">
+                    <p class="text-blue-600 font-black text-base uppercase">Reserva Confirmada!</p>
+                    <p id="subtituloPagamento" class="text-[11px] text-gray-400 font-bold uppercase mt-1">Realize o pagamento para validar suas cartelas</p>
+                    <div class="mt-3 py-2 px-5 bg-green-50 rounded-xl inline-block border border-green-100">
+                        <span class="text-[10px] text-green-700 uppercase font-bold">Total a Pagar:</span>
+                        <span id="txtTotalFinal" class="text-2xl font-black text-green-600 ml-2">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <div id="boxQrCode" class="flex flex-col items-center justify-center p-3 bg-slate-50 border border-slate-200 rounded-2xl mb-3">
+                    <p class="text-[10px] font-black text-slate-500 uppercase mb-2">Escaneie o QR Code para Pagar:</p>
+                    <div id="qrcode" class="p-2 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button id="btnCopiarPix" class="bg-white border border-slate-200 p-4 rounded-2xl text-xs font-mono flex justify-between items-center hover:bg-slate-50 transition-colors shadow-sm">
+                        <span id="chavePixTexto" class="truncate mr-4 text-gray-600 font-bold">CARREGANDO...</span>
+                        <span class="bg-blue-100 text-blue-700 px-3 py-1.5 rounded text-[10px] font-black uppercase">Copiar PIX</span>
+                    </button>
+
+                    <button id="btnWhatsConfirmar" class="bg-gradient-to-r from-green-600 to-emerald-700 hover:opacity-95 text-white font-black py-4 rounded-2xl text-sm uppercase flex items-center justify-center gap-2 shadow-lg shadow-green-100 transition-all">
+                        ENVIAR COMPROVANTE
+                    </button>
+
+                    <button onclick="location.reload()" class="bg-slate-100 hover:bg-slate-200 text-slate-500 font-black py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-all">
+                        Finalizar e Voltar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    collection,
+    onSnapshot,
+    runTransaction,
+    addDoc,
+    query,
+    where,
+    getDocs, getDocsFromServer, getDocFromServer,
+    serverTimestamp, deleteField
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyB1bQdY2gf_H0iMLDHpUV8QndHKAL0pBrw",
+    authDomain: "bingoprof02.firebaseapp.com",
+    projectId: "bingoprof02",
+    storageBucket: "bingoprof02.firebasestorage.app",
+    messagingSenderId: "755685896288",
+    appId: "1:755685896288:web:5fa9b3befec5d2bdb59305"
+};
+
+import {getAuth, GoogleAuthProvider, signInWithPopup} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import {bases, combinar, bancoRef} from './sis-integracao.mjs';
+import {mode,limit,secret,alias,group,validCode,groupPath} from './sis-consulta.mjs?v=3.7.7.1';
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let baseBanco = null;
+let pilotoAutorizado = false;
+let vendaPublicaBanco = false;
+const adminPiloto = u => u?.emailVerified === true && u.email === 'caubitorres@gmail.com';
+const db = getFirestore(app);
+
+let bingoId = null;
+let valorUnitario = 0;
+let selecionadas = [];
+const participantes = new Map();
+let enviando = false;
+const telefone = v => String(v || '').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+const escapeHTML = v => String(v ?? '').replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const nomeCartela = c => c.nomeComprador || c.comprador || '';
+const dezenasCartela = c => ['b','i','n_col','g','o'].flatMap(k=>Array.isArray(c[k])?c[k]:[]).join(' ');
+let dadosBingo = {};
+let bloqueado = false;
+let todasCartelasDados = [];
+let unsubscribeCartelas = null;
+
+function normalizarBingoId(valor) {
+    if (valor === null || valor === undefined) return null;
+    const texto = String(valor).trim();
+    if (!texto) return null;
+    const numero = texto.replace(/^bingo_/i, '');
+    const convertido = Number(numero);
+    return Number.isFinite(convertido) && convertido > 0 ? convertido : null;
+}
+
+function docIdBingo(id) {
+    const numero = normalizarBingoId(id);
+    return numero ? `bingo_${numero}` : null;
+}
+
+function docIdCartela(id, n) {
+    const numero = normalizarBingoId(id);
+    return numero ? `bingo_${numero}_cartela_${Number(n)}` : null;
+}
+
+// --- FUNÇÃO PARA MASCARAR O NOME (Ex: "João Silva" -> "João S.") ---
+function mascararNome(nomeCompleto) {
+    if (!nomeCompleto) return "";
+    const partes = nomeCompleto.trim().split(/\s+/);
+    if (partes.length === 1) return partes[0];
+    
+    const primeiroNome = partes[0];
+    const sobrenome = partes[partes.length - 1];
+    const inicialSobrenome = sobrenome.charAt(0).toUpperCase();
+    
+    return `${primeiroNome} ${inicialSobrenome}.`;
+}
+
+// --- FUNÇÃO CRC16 ---
+function calcularCRC16(str) {
+    let crc = 0xFFFF;
+    for (let c = 0; c < str.length; c++) {
+        crc ^= str.charCodeAt(c) << 8;
+        for (let i = 0; i < 8; i++) {
+            if (crc & 0x8000) crc = (crc << 1) ^ 0x1021;
+            else crc = crc << 1;
+        }
+    }
+    return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+}
+
+// --- FUNÇÃO DE GERAÇÃO ATUALIZADA COM IDENTIFICAÇÃO DINÂMICA DO BINGO ---
+function gerarPixCopiaECola(chave, nome, cidade, valor, idBingo) {
+    let chaveLimpa = String(chave).trim();
+    
+    if (chaveLimpa.includes('@')) {
+        chaveLimpa = chaveLimpa.replace(/\s+/g, '');
+    } 
+    else if (/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(chaveLimpa) || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(chaveLimpa)) {
+        chaveLimpa = chaveLimpa.replace(/\D/g, ''); 
+    }
+    else if (/^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/.test(chaveLimpa) || /^\d{10,11}$/.test(chaveLimpa)) {
+        let numApenas = chaveLimpa.replace(/\D/g, '');
+        chaveLimpa = '+55' + numApenas;
+    } 
+    else {
+        chaveLimpa = chaveLimpa.replace(/\s+/g, '');
+    }
+
+    const formatarCampo = (id, valorCampo) => {
+        const str = String(valorCampo);
+        const tam = str.length.toString().padStart(2, '0');
+        return `${id}${tam}${str}`;
+    };
+
+    const gui = "br.gov.bcb.pix";
+    const infoConta = formatarCampo("00", gui) + formatarCampo("01", chaveLimpa);
+    
+    let payload = "000201"; 
+    payload += formatarCampo("26", infoConta); 
+    payload += "52040000"; 
+    payload += "5303986";  
+    payload += "5802BR";  
+    
+    if (valor && parseFloat(valor) > 0) {
+        payload += formatarCampo("54", parseFloat(valor).toFixed(2));
+    }
+    
+    const limparStringEstrita = (txt, padraoMaximo, limiteTamanho) => {
+        if (!txt) return padraoMaximo;
+        return String(txt)
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "") 
+            .replace(/[^A-Z0-9 ]/gi, "")     
+            .replace(/\s+/g, ' ')            
+            .toUpperCase()
+            .trim()
+            .slice(0, limiteTamanho);        
+    };
+
+    let nomeLimpo = limparStringEstrita(nome, "BINGO PRO", 25);
+    let cidadeLimpa = limparStringEstrita(cidade, "BRASIL", 15);
+    
+    if (nomeLimpo.length < 2) nomeLimpo = "BINGO PRO";
+    if (cidadeLimpa.length < 2) cidadeLimpa = "BRASIL";
+
+    // Formata o ID do Bingo para o padrão aceito no TxID do Banco Central (letras maiúsculas e números apenas)
+    let txIdLimpo = limparStringEstrita(idBingo, "BINGO", 25).replace(/\s+/g, "");
+    if (txIdLimpo.length < 1) txIdLimpo = "BINGO";
+
+    payload += formatarCampo("59", nomeLimpo);
+    payload += formatarCampo("60", cidadeLimpa);
+    
+    // INJEÇÃO DA IDENTIFICAÇÃO DO BINGO NO CAMPO 62 (ID 05 - TxID)
+    payload += formatarCampo("62", formatarCampo("05", txIdLimpo)); 
+    payload += "6304"; 
+
+    const crc = calcularCRC16(payload);
+    return payload + crc;
+}
+
+function traduzirStatus(status) {
+    switch ((status || '').toLowerCase()) {
+        case 'aberto':
+            return 'VENDAS ABERTAS';
+        case 'andamento':
+            return 'EM ANDAMENTO';
+        case 'encerrado':
+            return 'ENCERRADO';
+        case 'fechado':
+            return 'VENDAS ENCERRADAS';
+        case 'rascunho':
+            return 'VENDAS EM BREVE';
+        default:
+            return 'VENDAS INDISPONÍVEIS';
+    }
+}
+
+window.imprimirLote = () => {
+    if (baseBanco) { alert('Impressão pública ainda não disponível. Use Controle > Imprimir cartelas.'); return; }
+    const zapDigitado = document.getElementById('compZap').value;
+    const zapSalvo = localStorage.getItem('user_zap');
+    const zapParaBusca = telefone(zapDigitado || zapSalvo);
+
+    if (zapParaBusca && bingoId) {
+        const url = `cartela_impressao.html?id=${bingoId}&whats=${zapParaBusca}`;
+        window.open(url, '_blank');
+    } else {
+        alert('Erro ao identificar dados para impressão.');
+    }
+};
+
+window.limparDados = () => {
+    if (confirm('Deseja limpar seu nome e WhatsApp salvos?')) {
+        localStorage.removeItem('user_nome');
+        localStorage.removeItem('user_zap');
+        localStorage.removeItem('reserva_id');
+        document.getElementById('compNome').value = '';
+        document.getElementById('compZap').value = '';
+        document.querySelectorAll('.minha-cartela').forEach(el => el.classList.remove('minha-cartela'));
+        document.getElementById('carrinho').classList.add('translate-y-full');
+    }
+};
+
+
+window.verMinhasCartelas = async () => {
+    if(Number(bingoId)>=1&&bancoRef(dadosBingo)&&dadosBingo.privacidadePiloto===true){await consultarNovo();return;}
+    if(!dadosBingo?.privacidadePiloto||!bancoRef(dadosBingo)){alert('Consulta indisponível neste bingo.');return;}
+    const zapDigitado = document.getElementById('compZap').value;
+    const zapSalvo = localStorage.getItem('user_zap');
+    const zapParaBusca = telefone(zapDigitado || zapSalvo);
+
+    if (zapParaBusca.length < 8) {
+        alert('Por favor, digite seu número de WhatsApp primeiro!');
+        return;
+    }
+
+    const cartelasEncontradas = todasCartelasDados.filter(c => {
+        const zapCartela = telefone(c.whatsapp || c.whatsappComprador);
+
+        return (
+            Number(c.bingoId) === Number(bingoId) &&
+            zapCartela === zapParaBusca
+        );
+    });
+
+    if (cartelasEncontradas.length > 0) {
+
+        document.querySelectorAll('.cartela-item').forEach(div => {
+            if (div.dataset.whatsapp === zapParaBusca) {
+                div.classList.add('minha-cartela');
+            } else {
+                div.classList.remove('minha-cartela');
+            }
+        });
+
+        const container = document.getElementById('listaDezenasContainer');
+        const cart = document.getElementById('carrinho');
+        const titulo = document.getElementById('tituloCarrinho');
+        const controles = document.getElementById('controlesCarrinho');
+
+        container.innerHTML = '';
+
+        titulo.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+                <span class="text-purple-600 font-black">SUAS CARTELAS</span>
+                <button onclick="imprimirLote()" class="bg-purple-600 text-white text-[10px] px-4 py-1.5 rounded-lg shadow-md font-black uppercase">
+                    🖨️ IMPRIMIR TODAS
+                </button>
+            </div>
+        `;
+
+        controles.classList.add('hidden');
+
+        cartelasEncontradas
+            .sort((a,b) => Number(a.n) - Number(b.n))
+            .forEach(c => {
+
+            const dezenas = dezenasCartela(c);
+            const numCartela = String(c.n).padStart(2,'0');
+
+            container.innerHTML += `
+                <div class="bg-gray-50 p-3 rounded-xl border-l-4 border-purple-500 shadow-sm">
+                    <div class="text-purple-700 font-black text-[12px] mb-1">
+                        Cartela ${numCartela}
+                        <span class="text-[10px] text-gray-400">(${(c.status || '').toUpperCase()})</span>
+                    </div>
+                    <div class="font-semibold text-slate-800 mb-1">${escapeHTML(nomeCartela(c) || "Participante não informado")}</div>
+                    <div class="text-purple-600 font-mono text-[12px] break-words leading-relaxed">
+                        ${dezenas}
+                    </div>
+                </div>
+            `;
+        });
+
+        cart.classList.remove('translate-y-full');
+
+    } else {
+        alert('Nenhuma cartela encontrada para este número.');
+    }
+};
+
+function codigoSalvo(z){try{return localStorage.getItem('sis_381_codigo_'+bingoId+'_'+z)||''}catch{return ''}}
+function guardarCodigo(z,c){try{localStorage.setItem('sis_381_codigo_'+bingoId+'_'+z,c)}catch{}}
+async function consultarNovo(){
+ const z=telefone(document.getElementById('compZap').value||localStorage.getItem('user_zap'));
+ if(!/^\d{10,11}$/.test(z)){alert('Digite o WhatsApp completo com DDD.');return;}
+ try{
+  const ev=(await getDoc(doc(db,'bingos',docIdBingo(bingoId)))).data();
+  let code='';if(mode(ev)==='protegida'){code=prompt('Código de acesso recebido na reserva:',codigoSalvo(z));if(code===null)return;code=code.trim().toLowerCase();if(!validCode(code))throw Error('Código inválido. Confira o código entregue na reserva.');}
+  const g=group(ev,z,code),snap=await getDocsFromServer(collection(db,...groupPath(Number(bingoId),g)));
+  const entries=await Promise.all(snap.docs.map(async d=>{const x=d.data();const a=await getDocFromServer(doc(db,'cartelas_disponibilidade',d.id));return a.exists()&&['reservada','paga','vendida'].includes(a.data().status)?{...x,status:a.data().status}:null}));
+  const rows=entries.filter(Boolean).sort((a,b)=>a.n-b.n);
+  if(!rows.length){alert('Nenhuma cartela encontrada. Confira os dados ou consulte o organizador para reservas anteriores à atualização.');return;}
+  if(code)guardarCodigo(z,code);
+  const container=document.getElementById('listaDezenasContainer');container.replaceChildren();
+  document.getElementById('tituloCarrinho').textContent='SUAS CARTELAS';document.getElementById('controlesCarrinho').classList.add('hidden');
+  const keys=[];function abrir(ks){window.open('minhas-cartelas-seguro.html#'+ks.join('.'),'_blank','noopener');}
+  for(const r of rows){const el=document.createElement('div');el.className='bg-gray-50 p-3 rounded-xl border-l-4 border-purple-500';const title=document.createElement('div');title.textContent='Cartela '+String(r.n).padStart(3,'0')+' — '+r.apelido+' — '+(r.status==='reservada'?'Reservada':'Paga');el.append(title);if(r.status!=='reservada'&&/^[a-f0-9]{40}$/.test(r.chaveImpressao||'')){keys.push(r.chaveImpressao);const b=document.createElement('button');b.className='bg-purple-600 text-white p-2 rounded mt-2';b.textContent='Imprimir';b.onclick=()=>abrir([r.chaveImpressao]);el.append(b)}else if(r.status!=='reservada'){const p=document.createElement('small');p.textContent='Impressão aguardando sincronização do Controle.';el.append(p)}container.append(el)}
+  for(let i=0;i<keys.length;i+=100){const b=document.createElement('button');b.className='bg-purple-700 text-white p-3 rounded';b.textContent=keys.length<=100?'Imprimir todas as pagas':'Imprimir pagas '+(i+1)+'–'+Math.min(i+100,keys.length);b.onclick=()=>abrir(keys.slice(i,i+100));container.append(b)}
+  document.getElementById('carrinho').classList.remove('translate-y-full');
+ }catch(e){alert('Consulta não concluída: '+e.message)}
+}
+function formatarDataBR(dataString) {
+    if (!dataString) return '--/--/----';
+    const partes = dataString.split(/[-/]/);
+    if (partes.length === 3) {
+        if (partes[0].length === 4) {
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+        return `${partes[0].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[2]}`;
+    }
+    return dataString;
+}
+
+let salesOpen=false, saleEvent=null, saleActive=null, salePhase=null;
+function updateSaleView(){if(!saleEvent)return;const st=saleEvent.status;const open=st==='aberto'&&saleActive===Number(bingoId)&&saleEvent.privacidadePiloto===true&&!!bancoRef(saleEvent);const phase=salePhase;const was=salesOpen;salesOpen=open;const el=id=>document.getElementById(id);el('sales-section').hidden=!open;el('go-buy').hidden=!open;el('sales-closed').hidden=open;el('go-live').hidden=false;el('go-live').href='telao.html?id='+encodeURIComponent(bingoId)+'&v=3.8.5';el('go-live').textContent=st==='encerrado'||phase==='encerrado'?'Consultar resultado':phase==='pausado'?'Sorteio pausado':st==='andamento'||phase==='andamento'?'🔴 Acompanhar ao vivo':open?'Acompanhar sorteio':'Aguardando sorteio';el('txtStatusBingo').textContent=phase==='pausado'?'SORTEIO PAUSADO':st==='aberto'&&!open?'VENDAS ENCERRADAS':traduzirStatus(st);el('closed-title').textContent=st==='rascunho'?'Vendas em breve':'Vendas encerradas';el('closed-text').textContent=st==='rascunho'?'Este bingo está sendo preparado. Aguarde a liberação das cartelas.':'Já adquiriu sua cartela? Consulte suas cartelas ou acompanhe o sorteio.';if(was&&!open){selecionadas=[];el('carrinho').classList.add('translate-y-full');if(unsubscribeCartelas){unsubscribeCartelas();unsubscribeCartelas=null;}}if(!was&&open){if(baseBanco&&vendaPublicaBanco)carregarCartelas();else location.reload();}}
+function watchSale(){onSnapshot(doc(db,'bingos',docIdBingo(bingoId)),s=>{if(s.exists()){const next=s.data();if((!baseBanco&&next.status==='aberto'&&saleActive===Number(bingoId)&&bancoRef(next)&&next.privacidadePiloto===true)||next.pix!==dadosBingo.pix||next.valor!==dadosBingo.valor||next.nomeRecebedorPix!==dadosBingo.nomeRecebedorPix||next.cidadePix!==dadosBingo.cidadePix){location.reload();return;}saleEvent=next;updateSaleView()}else{saleEvent={status:'encerrado'};updateSaleView()}},()=>{});onSnapshot(doc(db,'configuracoes','vendas'),s=>{saleActive=Number(String(s.data()?.bingoAtivo??'').replace(/^bingo_/,''));updateSaleView()},()=>{});onSnapshot(doc(db,'sorteios_telao',docIdBingo(bingoId)),s=>{salePhase=s.data()?.fase;updateSaleView()},()=>{});}
+async function init() {
+    try {
+        document.getElementById('compNome').value = localStorage.getItem('user_nome') || '';
+        document.getElementById('compZap').value = localStorage.getItem('user_zap') || '';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const idViaLink = urlParams.get('id');
+
+        if (idViaLink) {
+            bingoId = normalizarBingoId(idViaLink);
+        } else {
+            const configSnap = await getDoc(doc(db, 'configuracoes', 'vendas'));
+            if (configSnap.exists()) {
+                bingoId = normalizarBingoId(configSnap.data().bingoAtivo);
+            }
+        }
+
+        if (!bingoId) throw new Error('Nenhum bingo definido em configuracoes/vendas.bingoAtivo ou no link ?id=');
+
+        const idDocBingo = docIdBingo(bingoId);
+        const bingoDoc = await getDoc(doc(db, 'bingos', idDocBingo));
+        if (!bingoDoc.exists()) {
+            throw new Error(`Bingo não encontrado em bingos/${idDocBingo}`);
+        }
+
+        dadosBingo = bingoDoc.data();
+        valorUnitario = parseFloat(dadosBingo.valor) || 0;
+
+        document.getElementById('txtNomeBingo').innerText = dadosBingo.nome || 'BINGO';
+        document.getElementById('txtData').innerText = formatarDataBR(dadosBingo.data);
+        document.getElementById('txtHora').innerText = dadosBingo.hora || '--:--';
+        document.getElementById('txtLocal').innerText = dadosBingo.local || 'NÃO INFORMADO';
+        document.getElementById('txtValor').innerText = valorUnitario.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+
+        document.getElementById('txtPremios').innerText = Array.isArray(dadosBingo.premios)
+            ? dadosBingo.premios.map(p => p.descricao).filter(Boolean).join(' • ')
+            : 'NÃO INFORMADO';
+
+        document.getElementById('txtNumeroBingo').innerText = bingoId;
+        document.getElementById('txtStatusBingo').innerText = traduzirStatus(dadosBingo.status);
+        document.getElementById('chavePixTexto').innerText = dadosBingo.pix || 'NÃO CADASTRADO';
+
+        saleEvent=dadosBingo;const cfg=await getDoc(doc(db,'configuracoes','vendas'));saleActive=Number(String(cfg.data()?.bingoAtivo??'').replace(/^bingo_/,''));
+        if(dadosBingo.status==='aberto'&&saleActive===Number(bingoId)&&bancoRef(dadosBingo)&&dadosBingo.privacidadePiloto===true){const r=bancoRef(dadosBingo),len=r.fim-r.inicio+1;if(!Number.isSafeInteger(len)||len<1||len>10317)throw Error('Intervalo inválido.');vendaPublicaBanco=true;baseBanco=await bases(db,dadosBingo,Number(bingoId));}
+        document.getElementById('loading').style.display='none';updateSaleView();watchSale();
+        // Um evento ainda sem vínculo pode ser liberado depois: recarregue ao mudar a configuração.
+    } catch (e) {
+        console.error(e);
+        document.getElementById('loading').style.display = 'none';
+        alert('Erro ao carregar o bingo: ' + (e.message || e));
+    }
+}
+
+function carregarCartelas() {
+    if (unsubscribeCartelas) {
+        unsubscribeCartelas();
+    }
+
+    const ref = query(collection(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=1?'cartelas_privadas':'cartelas_publicas'), where('bingoId', '==', Number(bingoId)));
+
+    unsubscribeCartelas = onSnapshot(ref, (snap) => {
+        const grade = document.getElementById('gradeCartelas');
+        grade.innerHTML = '';
+
+        todasCartelasDados = [];
+        let totalLivres = 0;
+        let totalReservadas = 0;
+        let totalPagas = 0;
+
+        try {
+        todasCartelasDados = combinar(baseBanco, snap.docs.map(d => ({...d.data(), key:d.id})));
+        } catch(e) { grade.textContent = e.message; document.getElementById('loading').style.display='none'; return; }
+        todasCartelasDados.forEach(c => {
+
+            const status = (c.status || 'livre').toLowerCase();
+            if (status === 'reservada') totalReservadas++;
+            else if (status === 'paga' || status === 'vendida') totalPagas++;
+            else totalLivres++;
+        });
+
+        document.getElementById('totalLivres').innerText = totalLivres;
+        document.getElementById('totalReservadas').innerText = totalReservadas;
+        document.getElementById('totalPagas').innerText = totalPagas;
+
+        todasCartelasDados.sort((a,b) => Number(a.n) - Number(b.n));
+
+        todasCartelasDados.forEach(c => {
+            const div = document.createElement('div');
+            const status = (c.status || 'livre').toLowerCase();
+            const ocupada = ['reservada', 'vendida', 'paga'].includes(status);
+
+            div.className = `cartela-item ${ocupada ? status : 'livre'}`;
+            div.dataset.whatsapp = telefone(c.whatsapp || c.whatsappComprador);
+
+            if (ocupada) {
+                // EXIBE O NOME MASCARADO (EX: JOÃO S.) CASO EXISTA NO BANCO, SENÃO EXIBE O STATUS
+                let textoExibicao = status.toUpperCase();
+                const nomeExibicao = c.nomeComprador || c.comprador || '';
+                if (nomeExibicao) {
+                    textoExibicao = mascararNome(nomeExibicao);
+                }
+
+                div.innerHTML = `
+                    <span class="text-[10px] mb-0.5 text-white">${c.n}</span>
+                    <span class="text-[8px] uppercase truncate px-1 font-bold w-full text-center text-white">
+                        ${escapeHTML(textoExibicao)}
+                    </span>
+                `;
+            } else {
+                div.innerText = c.n;
+                if(selecionadas.some(s=>Number(s.n)===Number(c.n))) div.classList.add("selecionada");
+                div.onclick = () => {
+                    if (!salesOpen || bloqueado || enviando) return;
+
+                    document.getElementById('tituloCarrinho').innerText = 'Resumo do Pedido';
+                    document.getElementById('controlesCarrinho').classList.remove('hidden');
+
+                    const i = selecionadas.findIndex(s => s.n === c.n);
+                    if (i > -1) {
+                        selecionadas.splice(i, 1);
+                        participantes.delete(Number(c.n));
+                        div.classList.remove('selecionada');
+                    } else {
+                        if(selecionadas.length>=limit(dadosBingo)){alert('Limite deste bingo: '+limit(dadosBingo)+' cartelas por reserva.');return;} selecionadas.push(c);
+                        div.classList.add('selecionada');
+                    }
+                    renderCarrinho();
+                };
+            }
+            grade.appendChild(div);
+        });
+
+        document.getElementById('loading').style.display = 'none';
+    }, (error) => {
+        console.error("Erro ao escutar mudanças das cartelas: ", error);
+    });
+}
+
+function renderCarrinho() {
+    const cart = document.getElementById('carrinho');
+    const container = document.getElementById('listaDezenasContainer');
+
+    container.innerHTML = '';
+
+    if (selecionadas.length > 0) {
+        cart.classList.remove('translate-y-full');
+
+        const plural = selecionadas.length > 1 ? 'CARTELAS SELECIONADAS' : 'CARTELA SELECIONADA';
+        document.getElementById('txtQuantResumo').innerText = `${selecionadas.length} ${plural}`;
+
+        const total = selecionadas.length * valorUnitario;
+        if (valorUnitario === 0) {
+            document.getElementById('txtTotal').innerText = 'INSCRIÇÃO GRATUITA';
+        } else {
+            document.getElementById('txtTotal').innerText = total.toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        const aviso = document.createElement('p');
+        aviso.textContent = 'Informe o participante de cada cartela, se for outra pessoa. Em branco, fica o nome do responsável.';
+        aviso.className = 'text-slate-600 text-xs';
+        container.append(aviso);
+        selecionadas.sort((a,b)=>Number(a.n)-Number(b.n)).forEach(c => {
+            const dezenas = [...c.b, ...c.i, ...c.n_col, ...c.g, ...c.o]
+                .map(n => String(n).padStart(2, '0'))
+                .join(' ');
+
+            const numCartela = String(c.n).padStart(2,'0');
+
+            const item = document.createElement("div");
+            item.innerHTML = `
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100 text-[12px] leading-relaxed break-words shadow-sm">
+                    <span class="text-blue-800 font-black">
+                        Cartela ${numCartela} -
+                    </span>
+                    <span class="text-blue-600 font-mono">
+                        ${dezenas}
+                    </span>
+                </div>
+            `;
+            const label = document.createElement('label');
+            label.className = 'block mt-1 text-xs font-semibold';
+            label.textContent = 'Participante da cartela ' + numCartela;
+            const input = document.createElement('input');
+            input.type = 'text'; input.maxLength = 100;
+            input.className = 'block w-full border rounded-lg p-2 mt-1';
+            input.placeholder = 'Mesmo nome do responsável';
+            input.value = participantes.get(Number(c.n)) || '';
+            input.oninput = () => participantes.set(Number(c.n),input.value);
+            label.append(input); item.append(label); container.append(item);
+        });
+    } else {
+        cart.classList.add('translate-y-full');
+    }
+}
+
+document.getElementById('btnConfirmar').onclick = async () => {
+    const nome = document.getElementById('compNome').value.trim();
+    const zap = document.getElementById('compZap').value.trim();
+
+    if (!salesOpen || enviando || bloqueado || !selecionadas.length || !vendaPublicaBanco) return;
+    if (!nome || nome.length>100 || ![10,11].includes(telefone(zap).length)) {
+        return alert('Preencheu Nome, sobrenome e WhatsApp corretamente?.');
+    }
+
+    if(selecionadas.length>limit(dadosBingo))return alert('Limite de cartelas por reserva excedido.');
+    enviando = true;
+    document.getElementById('btnConfirmar').disabled = true;
+    const pedido = selecionadas.map(c=>({n:Number(c.n),nome:(participantes.get(Number(c.n)) || '').trim() || nome}));
+    const reservaRef = doc(collection(db, 'reservas_privadas'));
+    document.getElementById('loading').style.display = 'flex';
+
+    try {
+        if(vendaPublicaBanco){
+            if(pedido.some(c=>!c.nome||c.nome.length>100))throw Error('Confira os nomes dos participantes.');
+            const z=telefone(zap), bid=Number(bingoId), m=mode(dadosBingo);
+            let code=m==='protegida'?codigoSalvo(z):'';
+            if(m==='protegida'&&!validCode(code)){code=secret(12);guardarCodigo(z,code);}
+            const g=group(dadosBingo,z,code), feitas=[], falhas=[];
+            // One card per transaction: availability, private purchase and lookup are atomic.
+            for(const c of pedido){
+             try{
+              await runTransaction(db,async t=>{
+                const ev=await t.get(doc(db,'bingos',docIdBingo(bingoId))),cfg=await t.get(doc(db,'configuracoes','vendas'));
+                const a=bancoRef(ev.data()), b=bancoRef(dadosBingo);
+                if(!ev.exists()||!a||ev.data().status!=='aberto'||ev.data().privacidadePiloto!==true||Number(cfg.data()?.bingoAtivo)!==bid||!['versao','inicio','fim','totalBanco'].every(k=>a[k]===b[k])||Number(ev.data().valor)!==valorUnitario||mode(ev.data())!==m||pedido.length>limit(ev.data()))throw Error('Vendas encerradas ou configuração alterada.');
+                const id=docIdCartela(bid,c.n),ar=doc(db,'cartelas_disponibilidade',id),snap=await t.get(ar);
+                if(snap.exists()&&snap.data().status!=='livre')throw Error('Cartela indisponível.');if(c.n<1||c.n>a.fim-a.inicio+1)throw Error('Cartela inválida.');
+                const apelido=m==='simples'?alias(c.nome):c.nome;
+                t.set(doc(db,'cartelas_privadas',id),{bingoId:bid,n:c.n,nBanco:a.inicio+c.n-1,status:'reservada',nomeComprador:c.nome,comprador:c.nome,whatsapp:z,whatsappComprador:z,responsavelReserva:nome,dataReserva:serverTimestamp(),grupoConsulta:g,apelidoConsulta:apelido});
+                t.set(ar,{bingoId:bid,n:c.n,status:'reservada'});
+                t.set(doc(db,...groupPath(bid,g),id),{n:c.n,apelido});
+              });feitas.push(c);
+             }catch(e){falhas.push(c.n);if(e.code==='unavailable'||e.code==='permission-denied'||e.message.includes('configuração alterada')){for(const rest of pedido.slice(pedido.indexOf(c)+1))falhas.push(rest.n);break;}}
+            }
+            if(!feitas.length)throw Error('Nenhuma reserva confirmada. Consulte Minhas cartelas antes de tentar novamente.');
+            selecionadas=feitas.map(c=>({n:c.n}));
+            document.getElementById('compNome').value=nome;document.getElementById('compZap').value=zap;
+            const aviso=document.createElement('div');aviso.className='p-3 bg-amber-100 text-slate-900 rounded';
+            aviso.textContent=feitas.length+' cartela(s) confirmada(s). '+(falhas.length?'Não confirmadas: '+falhas.join(', ')+'. Consulte antes de repetir. ':'')+(code?'Seu código de acesso: '+code+' — guarde-o para consultar suas cartelas em outro aparelho.':'Consulte suas cartelas pelo WhatsApp.');
+            document.getElementById('etapaPagamento').prepend(aviso);
+        }else await runTransaction(db, async (transaction) => {
+            const referencias = [];
+            if (baseBanco) {
+                const bs = await transaction.get(doc(db,'bingos',docIdBingo(bingoId)));
+                const atual = bs.data();
+                const a = bancoRef(atual), b = bancoRef(dadosBingo);
+                if (!bs.exists() || !a || atual.status !== 'rascunho' || atual.pilotoBanco !== true || !['versao','inicio','fim','totalBanco'].every(k=>a[k]===b[k]) || (parseFloat(atual.valor)||0)!==valorUnitario) throw Error('Bingo alterado. Recarregue a página.');
+            }
+
+            // --- FASE 1: APENAS LEITURAS ---
+            for (const c of pedido) {
+                const ref = doc(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=1?'cartelas_privadas':'cartelas_publicas', docIdCartela(bingoId, c.n));
+                const snap = await transaction.get(ref);
+
+                const base = baseBanco?.find(x=>x.n===c.n);
+                if (!snap.exists() && !base) throw new Error(`Cartela ${c.n} não existe.`);
+                const dados = snap.exists() ? snap.data() : {};
+                if (base && snap.exists() && dados.nBanco !== base.nBanco) throw Error('Referência da cartela divergente.');
+                if ((dados.status || 'livre') !== 'livre') {
+                    throw new Error(`Cartela ${c.n} acabou de ser reservada por outra pessoa.`);
+                }
+
+                referencias.push({ref, nome:c.nome, existe:snap.exists(), base});
+            }
+
+            // --- FASE 2: APENAS ESCRITAS ---
+            for (const {ref,nome: participante,existe,base} of referencias) {
+                const patch = {
+                    status: 'reservada',
+                    nomeComprador: participante,
+                    comprador: participante,
+                    whatsapp: telefone(zap),
+                    whatsappComprador: telefone(zap),
+                    dataReserva: serverTimestamp()
+                };
+                if (existe) transaction.update(ref,Number(bingoId)>=1?{...patch,chaveConsulta:deleteField()}:patch);
+                else transaction.set(ref,{bingoId:Number(bingoId),n:base.n,nBanco:base.nBanco,...patch});
+                if(Number(bingoId)>=1) transaction.set(doc(db,'cartelas_disponibilidade',ref.id),{bingoId:Number(bingoId),n:base.n,status:'reservada'});
+            }
+            transaction.set(reservaRef, {
+                bingoId: Number(bingoId), nomeComprador: nome,
+                whatsapp: telefone(zap), cartelas: pedido.map(c=>c.n),
+                status: 'reservada', dataReserva: serverTimestamp()
+            });
+        });
+        bloqueado = true;
+        localStorage.setItem('user_nome', nome);
+        localStorage.setItem('user_zap', zap);
+
+        if(!vendaPublicaBanco)localStorage.setItem('reserva_id', reservaRef.id);
+
+        const totalCalculado = selecionadas.length * valorUnitario;
+
+        if (valorUnitario === 0) {
+
+            const subtitulo = document.getElementById('subtituloPagamento');
+            if (subtitulo) {
+                subtitulo.innerText = 'Sua inscrição foi realizada com sucesso';
+            }
+
+            document.getElementById('txtTotalFinal').innerText = 'INSCRIÇÃO GRATUITA';
+
+            document.getElementById('boxQrCode')
+                .classList.add('hidden');
+
+            document.getElementById('btnCopiarPix')
+                .classList.add('hidden');
+
+            document.getElementById('btnWhatsConfirmar')
+                .innerText = 'CONFIRMAR INSCRIÇÃO';
+
+        } else {
+
+            const subtitulo = document.getElementById('subtituloPagamento');
+            if (subtitulo) {
+                subtitulo.innerText = 'Realize o pagamento para validar suas cartelas';
+            }
+
+            document.getElementById('txtTotalFinal').innerText = totalCalculado.toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+
+            document.getElementById('boxQrCode')
+                .classList.remove('hidden');
+
+            document.getElementById('btnCopiarPix')
+                .classList.remove('hidden');
+
+            document.getElementById('btnWhatsConfirmar')
+                .innerText = 'ENVIAR COMPROVANTE';
+
+            if (dadosBingo.pix) {
+
+                let nomeLimpoBingo = (dadosBingo.nome || "BINGO")
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^A-Z0-9]/gi, "")
+                    .toUpperCase();
+
+                let identificadorBingo = (
+                    "B" + bingoId + nomeLimpoBingo
+                ).slice(0, 25);
+
+                identificadorBingo = String(identificadorBingo)
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^A-Z0-9]/gi, '')
+                    .toUpperCase()
+                    .slice(0, 25);
+
+                const payloadPix = gerarPixCopiaECola(
+                    dadosBingo.pix,
+                    dadosBingo.nomeRecebedorPix || dadosBingo.nome,
+                    dadosBingo.cidadePix || 'BRASIL',
+                    totalCalculado,
+                    identificadorBingo
+                );
+
+                document.getElementById('chavePixTexto').innerText = payloadPix;
+
+                document.getElementById('qrcode').innerHTML = '';
+
+                new QRCode(document.getElementById('qrcode'), {
+                    text: payloadPix,
+                    width: 140,
+                    height: 140,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+        }
+
+        bloqueado = true;
+        document.getElementById('etapaReserva').classList.add('hidden');
+        document.getElementById('etapaPagamento').classList.remove('hidden');
+    } catch (e) {
+        console.error(e);
+        alert(e.message || 'Erro ao reservar cartela.');
+    } finally {
+        enviando = false;
+        document.getElementById('btnConfirmar').disabled = bloqueado;
+        document.getElementById('loading').style.display = 'none';
+    }
+};
+
+document.getElementById('btnCopiarPix').onclick = () => {
+    const chave = document.getElementById('chavePixTexto').innerText;
+    navigator.clipboard.writeText(chave);
+    alert('Código Pix Copia e Cola copiado com sucesso!');
+};
+
+document.getElementById('btnWhatsConfirmar').onclick = () => {
+    const nome = document.getElementById('compNome').value;
+    const cartelas = selecionadas.map(c => `${c.n} - ${(participantes.get(Number(c.n)) || '').trim() || nome}`).join('\n');
+
+    const valorTotal = (selecionadas.length * valorUnitario).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+
+    let numResponsavel = dadosBingo.telefone || '84998396406';
+    let numLimpo = numResponsavel.replace(/\D/g, '');
+
+    if (numLimpo.length <= 11) {
+        numLimpo = '55' + numLimpo;
+    }
+
+    const numeroBingoFormatado = String(bingoId).padStart(2, '0');
+    const nomeBingo = dadosBingo.nome || 'Bingo';
+
+    let msg = '';
+
+    if (valorUnitario === 0) {
+
+        msg = `Olá! Realizei a minha inscrição gratuita.
+
+👤 *Nome:* ${nome}
+🎟️ *Bingo:* ${numeroBingoFormatado} - ${nomeBingo}
+📋 *Cartelas:* ${cartelas}
+
+Confirme minha vaga!?`;
+
+    } else {
+
+        msg = `Olá! Acabei de reservar cartelas no BINGO Nº ${numeroBingoFormatado} - ${nomeBingo.toUpperCase()}.
+
+👤 Nome: ${nome}
+🎟️ Cartelas: ${cartelas}
+💰 Total: ${valorTotal}
+
+Vou te mandar o comprovante!`;
+    }
+
+    window.open(`https://wa.me/${numLimpo}?text=${encodeURIComponent(msg)}`);
+};
+
+document.getElementById('compZap').addEventListener('input', function(e) {
+    let v = e.target.value.replace(/\D/g, '');
+    if (v.length > 11) v = v.slice(0, 11);
+    if (v.length > 6) {
+        v = v.replace(/^(\d{2})(\d{5})(\d+)/, '($1) $2-$3');
+    } else if (v.length > 2) {
+        v = v.replace(/^(\d{2})(\d+)/, '($1) $2');
+    } else {
+        v = v.replace(/^(\d*)/, '($1');
+    }
+    e.target.value = v;
+});
+
+init();
+</script>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">SIS Sorteios — Teste visual 3.8.5 | Desenvolvido por Caubí Torres</div>
+</body>
+</html>
