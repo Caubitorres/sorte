@@ -360,7 +360,7 @@ import {
     addDoc,
     query,
     where,
-    getDocs,
+    getDocs, getDocsFromServer, getDocFromServer,
     serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
@@ -375,6 +375,7 @@ const firebaseConfig = {
 
 import {getAuth, GoogleAuthProvider, signInWithPopup} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import {bases, combinar, bancoRef} from './sis-integracao.mjs';
+import {mode,limit,secret,alias,group,validCode,groupPath} from './sis-consulta.mjs?v=3.7.7.1';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 let baseBanco = null;
@@ -555,7 +556,8 @@ window.limparDados = () => {
 
 
 window.verMinhasCartelas = async () => {
-    if(bancoRef(dadosBingo)&&!pilotoAutorizado){alert('Por segurança, peça ao organizador seu link privado de consulta. O WhatsApp sozinho não permite acessar dados pessoais.');return;}
+    if(Number(bingoId)>=7&&bancoRef(dadosBingo)&&dadosBingo.privacidadePiloto===true){await consultarNovo();return;}
+    if(bancoRef(dadosBingo)&&!pilotoAutorizado){alert('Consulta indisponível neste bingo piloto.');return;}
     const zapDigitado = document.getElementById('compZap').value;
     const zapSalvo = localStorage.getItem('user_zap');
     const zapParaBusca = telefone(zapDigitado || zapSalvo);
@@ -630,6 +632,27 @@ window.verMinhasCartelas = async () => {
     }
 };
 
+function codigoSalvo(z){try{return localStorage.getItem('sis_codigo_'+bingoId+'_'+z)||''}catch{return ''}}
+function guardarCodigo(z,c){try{localStorage.setItem('sis_codigo_'+bingoId+'_'+z,c)}catch{}}
+async function consultarNovo(){
+ const z=telefone(document.getElementById('compZap').value||localStorage.getItem('user_zap'));
+ if(!/^\d{10,11}$/.test(z)){alert('Digite o WhatsApp completo com DDD.');return;}
+ try{
+  const ev=(await getDoc(doc(db,'bingos',docIdBingo(bingoId)))).data();
+  let code='';if(mode(ev)==='protegida'){code=prompt('Código de acesso recebido na reserva:',codigoSalvo(z));if(code===null)return;code=code.trim().toLowerCase();if(!validCode(code))throw Error('Código inválido. Confira o código entregue na reserva.');}
+  const g=group(ev,z,code),snap=await getDocsFromServer(collection(db,...groupPath(Number(bingoId),g)));
+  const entries=await Promise.all(snap.docs.map(async d=>{const x=d.data();const a=await getDocFromServer(doc(db,'cartelas_disponibilidade',d.id));return a.exists()&&['reservada','paga','vendida'].includes(a.data().status)?{...x,status:a.data().status}:null}));
+  const rows=entries.filter(Boolean).sort((a,b)=>a.n-b.n);
+  if(!rows.length){alert('Nenhuma cartela encontrada. Confira os dados ou consulte o organizador para reservas anteriores à atualização.');return;}
+  if(code)guardarCodigo(z,code);
+  const container=document.getElementById('listaDezenasContainer');container.replaceChildren();
+  document.getElementById('tituloCarrinho').textContent='SUAS CARTELAS';document.getElementById('controlesCarrinho').classList.add('hidden');
+  const keys=[];function abrir(ks){window.open('minhas-cartelas-seguro.html#'+ks.join('.'),'_blank','noopener');}
+  for(const r of rows){const el=document.createElement('div');el.className='bg-gray-50 p-3 rounded-xl border-l-4 border-purple-500';const title=document.createElement('div');title.textContent='Cartela '+String(r.n).padStart(3,'0')+' — '+r.apelido+' — '+(r.status==='reservada'?'Reservada':'Paga');el.append(title);if(r.status!=='reservada'&&/^[a-f0-9]{40}$/.test(r.chaveImpressao||'')){keys.push(r.chaveImpressao);const b=document.createElement('button');b.className='bg-purple-600 text-white p-2 rounded mt-2';b.textContent='Imprimir';b.onclick=()=>abrir([r.chaveImpressao]);el.append(b)}else if(r.status!=='reservada'){const p=document.createElement('small');p.textContent='Impressão aguardando sincronização do Controle.';el.append(p)}container.append(el)}
+  for(let i=0;i<keys.length;i+=100){const b=document.createElement('button');b.className='bg-purple-700 text-white p-3 rounded';b.textContent=keys.length<=100?'Imprimir todas as pagas':'Imprimir pagas '+(i+1)+'–'+Math.min(i+100,keys.length);b.onclick=()=>abrir(keys.slice(i,i+100));container.append(b)}
+  document.getElementById('carrinho').classList.remove('translate-y-full');
+ }catch(e){alert('Consulta não concluída: '+e.message)}
+}
 function formatarDataBR(dataString) {
     if (!dataString) return '--/--/----';
     const partes = dataString.split(/[-/]/);
@@ -687,7 +710,7 @@ async function init() {
         if (bancoRef(dadosBingo)) {
             if(Number(bingoId)>=7 && dadosBingo.privacidadePiloto===true && dadosBingo.status==='aberto'){
                 const cfg=await getDoc(doc(db,'configuracoes','vendas'));
-                if(Number(cfg.data()?.bingoAtivo)!==Number(bingoId))throw Error('Este bingo não está ativo para vendas.');
+                if(Number(cfg.data()?.bingoAtivo)!==Number(bingoId)){document.getElementById('loading').style.display='none';document.getElementById('gradeCartelas').textContent='Vendas fechadas. Use Minhas cartelas para consultar.';return;}
                 const r=bancoRef(dadosBingo),len=r.fim-r.inicio+1;
                 if(!Number.isSafeInteger(len)||len<1||len>10317)throw Error('Intervalo inválido.');
                 vendaPublicaBanco=true;
@@ -697,7 +720,7 @@ async function init() {
             if(Number(bingoId)===6 && dadosBingo.privacidadePiloto!==true) throw Error('Conclua a migração 3B antes do teste.');
             document.getElementById('loading').style.display = 'none';
             const grade = document.getElementById('gradeCartelas');
-            grade.textContent = 'Vendas deste bingo ainda não liberadas.';
+            grade.textContent = Number(bingoId)>=7?'Vendas fechadas. Use Minhas cartelas para consultar.':'Vendas deste bingo ainda não liberadas.';
             if (urlParams.get('teste') !== '1' || dadosBingo.status !== 'rascunho' || dadosBingo.pilotoBanco !== true) return;
             const aviso = document.createElement('p');
             aviso.textContent = 'TESTE ADMINISTRATIVO — reservas reais de teste, sem liberação pública.';
@@ -799,7 +822,7 @@ function carregarCartelas() {
                         participantes.delete(Number(c.n));
                         div.classList.remove('selecionada');
                     } else {
-                        if(vendaPublicaBanco&&selecionadas.length>=2){alert('Selecione até 2 cartelas por reserva. Você pode fazer outra reserva depois.');return;} selecionadas.push(c);
+                        if(selecionadas.length>=limit(dadosBingo)){alert('Limite deste bingo: '+limit(dadosBingo)+' cartelas por reserva.');return;} selecionadas.push(c);
                         div.classList.add('selecionada');
                     }
                     renderCarrinho();
@@ -883,6 +906,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
         return alert('Preencheu Nome, sobrenome e WhatsApp corretamente?.');
     }
 
+    if(selecionadas.length>limit(dadosBingo))return alert('Limite de cartelas por reserva excedido.');
     enviando = true;
     document.getElementById('btnConfirmar').disabled = true;
     const pedido = selecionadas.map(c=>({n:Number(c.n),nome:(participantes.get(Number(c.n)) || '').trim() || nome}));
@@ -891,19 +915,33 @@ document.getElementById('btnConfirmar').onclick = async () => {
 
     try {
         if(vendaPublicaBanco){
-            if(pedido.length>2||pedido.some(c=>!c.nome||c.nome.length>100))throw Error('Confira os nomes e o limite de 2 cartelas.');
-            await runTransaction(db,async t=>{
-                const bid=Number(bingoId), ev=await t.get(doc(db,'bingos',docIdBingo(bingoId))), cfg=await t.get(doc(db,'configuracoes','vendas'));
+            if(pedido.some(c=>!c.nome||c.nome.length>100))throw Error('Confira os nomes dos participantes.');
+            const z=telefone(zap), bid=Number(bingoId), m=mode(dadosBingo);
+            let code=m==='protegida'?codigoSalvo(z):'';
+            if(m==='protegida'&&!validCode(code)){code=secret(12);guardarCodigo(z,code);}
+            const g=group(dadosBingo,z,code), feitas=[], falhas=[];
+            // One card per transaction: availability, private purchase and lookup are atomic.
+            for(const c of pedido){
+             try{
+              await runTransaction(db,async t=>{
+                const ev=await t.get(doc(db,'bingos',docIdBingo(bingoId))),cfg=await t.get(doc(db,'configuracoes','vendas'));
                 const a=bancoRef(ev.data()), b=bancoRef(dadosBingo);
-                if(!ev.exists()||!a||ev.data().status!=='aberto'||ev.data().privacidadePiloto!==true||Number(cfg.data()?.bingoAtivo)!==bid||!['versao','inicio','fim','totalBanco'].every(k=>a[k]===b[k])||Number(ev.data().valor)!==valorUnitario)throw Error('Vendas encerradas ou bingo alterado.');
-                const refs=pedido.map(c=>({c,id:docIdCartela(bid,c.n)}));
-                const snaps=await Promise.all(refs.map(x=>t.get(doc(db,'cartelas_disponibilidade',x.id))));
-                refs.forEach((x,i)=>{if(snaps[i].exists()&&snaps[i].data().status!=='livre')throw Error('Cartela '+x.c.n+' indisponível.');if(x.c.n<1||x.c.n>a.fim-a.inicio+1)throw Error('Cartela inválida.');});
-                for(const {c,id} of refs){
-                    t.set(doc(db,'cartelas_privadas',id),{bingoId:bid,n:c.n,nBanco:a.inicio+c.n-1,status:'reservada',nomeComprador:c.nome,comprador:c.nome,whatsapp:telefone(zap),whatsappComprador:telefone(zap),responsavelReserva:nome,dataReserva:serverTimestamp()});
-                    t.set(doc(db,'cartelas_disponibilidade',id),{bingoId:bid,n:c.n,status:'reservada'});
-                }
-            });
+                if(!ev.exists()||!a||ev.data().status!=='aberto'||ev.data().privacidadePiloto!==true||Number(cfg.data()?.bingoAtivo)!==bid||!['versao','inicio','fim','totalBanco'].every(k=>a[k]===b[k])||Number(ev.data().valor)!==valorUnitario||mode(ev.data())!==m||pedido.length>limit(ev.data()))throw Error('Vendas encerradas ou configuração alterada.');
+                const id=docIdCartela(bid,c.n),ar=doc(db,'cartelas_disponibilidade',id),snap=await t.get(ar);
+                if(snap.exists()&&snap.data().status!=='livre')throw Error('Cartela indisponível.');if(c.n<1||c.n>a.fim-a.inicio+1)throw Error('Cartela inválida.');
+                const apelido=m==='simples'?alias(c.nome):c.nome;
+                t.set(doc(db,'cartelas_privadas',id),{bingoId:bid,n:c.n,nBanco:a.inicio+c.n-1,status:'reservada',nomeComprador:c.nome,comprador:c.nome,whatsapp:z,whatsappComprador:z,responsavelReserva:nome,dataReserva:serverTimestamp(),grupoConsulta:g,apelidoConsulta:apelido});
+                t.set(ar,{bingoId:bid,n:c.n,status:'reservada'});
+                t.set(doc(db,...groupPath(bid,g),id),{n:c.n,apelido});
+              });feitas.push(c);
+             }catch(e){falhas.push(c.n);if(e.code==='unavailable'||e.code==='permission-denied'||e.message.includes('configuração alterada')){for(const rest of pedido.slice(pedido.indexOf(c)+1))falhas.push(rest.n);break;}}
+            }
+            if(!feitas.length)throw Error('Nenhuma reserva confirmada. Consulte Minhas cartelas antes de tentar novamente.');
+            selecionadas=feitas.map(c=>({n:c.n}));
+            document.getElementById('compNome').value=nome;document.getElementById('compZap').value=zap;
+            const aviso=document.createElement('div');aviso.className='p-3 bg-amber-100 text-slate-900 rounded';
+            aviso.textContent=feitas.length+' cartela(s) confirmada(s). '+(falhas.length?'Não confirmadas: '+falhas.join(', ')+'. Consulte antes de repetir. ':'')+(code?'Seu código de acesso: '+code+' — guarde-o para consultar suas cartelas em outro aparelho.':'Consulte suas cartelas pelo WhatsApp.');
+            document.getElementById('etapaPagamento').prepend(aviso);
         }else await runTransaction(db, async (transaction) => {
             const referencias = [];
             if (baseBanco) {
@@ -1117,6 +1155,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.7 — banco permanente</div>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.7.1 — banco permanente</div>
 </body>
 </html>
