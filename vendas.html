@@ -556,8 +556,8 @@ window.limparDados = () => {
 
 
 window.verMinhasCartelas = async () => {
-    if(Number(bingoId)>=7&&bancoRef(dadosBingo)&&dadosBingo.privacidadePiloto===true){await consultarNovo();return;}
-    if(bancoRef(dadosBingo)&&!pilotoAutorizado){alert('Consulta indisponível neste bingo piloto.');return;}
+    if(Number(bingoId)>=1&&bancoRef(dadosBingo)&&dadosBingo.privacidadePiloto===true){await consultarNovo();return;}
+    if(!dadosBingo?.privacidadePiloto||!bancoRef(dadosBingo)){alert('Consulta indisponível neste bingo.');return;}
     const zapDigitado = document.getElementById('compZap').value;
     const zapSalvo = localStorage.getItem('user_zap');
     const zapParaBusca = telefone(zapDigitado || zapSalvo);
@@ -632,8 +632,8 @@ window.verMinhasCartelas = async () => {
     }
 };
 
-function codigoSalvo(z){try{return localStorage.getItem('sis_codigo_'+bingoId+'_'+z)||''}catch{return ''}}
-function guardarCodigo(z,c){try{localStorage.setItem('sis_codigo_'+bingoId+'_'+z,c)}catch{}}
+function codigoSalvo(z){try{return localStorage.getItem('sis_381_codigo_'+bingoId+'_'+z)||''}catch{return ''}}
+function guardarCodigo(z,c){try{localStorage.setItem('sis_381_codigo_'+bingoId+'_'+z,c)}catch{}}
 async function consultarNovo(){
  const z=telefone(document.getElementById('compZap').value||localStorage.getItem('user_zap'));
  if(!/^\d{10,11}$/.test(z)){alert('Digite o WhatsApp completo com DDD.');return;}
@@ -708,7 +708,7 @@ async function init() {
         document.getElementById('chavePixTexto').innerText = dadosBingo.pix || 'NÃO CADASTRADO';
 
         if (bancoRef(dadosBingo)) {
-            if(Number(bingoId)>=7 && dadosBingo.privacidadePiloto===true && dadosBingo.status==='aberto'){
+            if(Number(bingoId)>=1 && dadosBingo.privacidadePiloto===true && dadosBingo.status==='aberto'){
                 const cfg=await getDoc(doc(db,'configuracoes','vendas'));
                 if(Number(cfg.data()?.bingoAtivo)!==Number(bingoId)){document.getElementById('loading').style.display='none';document.getElementById('gradeCartelas').textContent='Vendas fechadas. Use Minhas cartelas para consultar.';return;}
                 const r=bancoRef(dadosBingo),len=r.fim-r.inicio+1;
@@ -717,34 +717,13 @@ async function init() {
                 baseBanco=await bases(db,dadosBingo,Number(bingoId));
                 carregarCartelas();return;
             }
-            if(Number(bingoId)===6 && dadosBingo.privacidadePiloto!==true) throw Error('Conclua a migração 3B antes do teste.');
+            if(dadosBingo.privacidadePiloto!==true) throw Error('Bingo ainda não está liberado.');
             document.getElementById('loading').style.display = 'none';
             const grade = document.getElementById('gradeCartelas');
-            grade.textContent = Number(bingoId)>=7?'Vendas fechadas. Use Minhas cartelas para consultar.':'Vendas deste bingo ainda não liberadas.';
-            if (urlParams.get('teste') !== '1' || dadosBingo.status !== 'rascunho' || dadosBingo.pilotoBanco !== true) return;
-            const aviso = document.createElement('p');
-            aviso.textContent = 'TESTE ADMINISTRATIVO — reservas reais de teste, sem liberação pública.';
-            aviso.className = 'p-3 bg-amber-100 text-amber-900 font-bold';
-            grade.before(aviso);
-            const btn = document.createElement('button');
-            btn.textContent = 'Entrar com Google para testar';
-            btn.className = 'p-3 bg-blue-700 text-white rounded-lg';
-            grade.append(btn);
-            btn.onclick = async () => {
-                btn.disabled = true;
-                try {
-                    await auth.authStateReady();
-                    if (!adminPiloto(auth.currentUser)) await signInWithPopup(auth, new GoogleAuthProvider());
-                    if (!adminPiloto(auth.currentUser)) throw Error('Conta não autorizada para o banco permanente.');
-                    baseBanco = await bases(db, dadosBingo, Number(bingoId));
-                    pilotoAutorizado = true;
-                    carregarCartelas();
-                } catch(e) { alert(e.message); btn.disabled = false; }
-            };
+            grade.textContent = Number(bingoId)>=1?'Vendas fechadas. Use Minhas cartelas para consultar.':'Vendas deste bingo ainda não liberadas.';
             return;
         }
-        if(Number(bingoId)>=7)throw Error('Novos bingos devem usar o banco permanente.');
-        carregarCartelas();
+        throw Error('Bingo sem vínculo com o banco permanente.');
     } catch (e) {
         console.error(e);
         document.getElementById('loading').style.display = 'none';
@@ -757,7 +736,7 @@ function carregarCartelas() {
         unsubscribeCartelas();
     }
 
-    const ref = query(collection(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=6?'cartelas_privadas':'cartelas_publicas'), where('bingoId', '==', Number(bingoId)));
+    const ref = query(collection(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=1?'cartelas_privadas':'cartelas_publicas'), where('bingoId', '==', Number(bingoId)));
 
     unsubscribeCartelas = onSnapshot(ref, (snap) => {
         const grade = document.getElementById('gradeCartelas');
@@ -901,7 +880,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
     const nome = document.getElementById('compNome').value.trim();
     const zap = document.getElementById('compZap').value.trim();
 
-    if (enviando || bloqueado || !selecionadas.length || (bancoRef(dadosBingo) && !vendaPublicaBanco && (!pilotoAutorizado || !adminPiloto(auth.currentUser)))) return;
+    if (enviando || bloqueado || !selecionadas.length || !vendaPublicaBanco) return;
     if (!nome || nome.length>100 || ![10,11].includes(telefone(zap).length)) {
         return alert('Preencheu Nome, sobrenome e WhatsApp corretamente?.');
     }
@@ -953,7 +932,7 @@ document.getElementById('btnConfirmar').onclick = async () => {
 
             // --- FASE 1: APENAS LEITURAS ---
             for (const c of pedido) {
-                const ref = doc(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=6?'cartelas_privadas':'cartelas_publicas', docIdCartela(bingoId, c.n));
+                const ref = doc(db, vendaPublicaBanco?'cartelas_disponibilidade':Number(bingoId)>=1?'cartelas_privadas':'cartelas_publicas', docIdCartela(bingoId, c.n));
                 const snap = await transaction.get(ref);
 
                 const base = baseBanco?.find(x=>x.n===c.n);
@@ -977,9 +956,9 @@ document.getElementById('btnConfirmar').onclick = async () => {
                     whatsappComprador: telefone(zap),
                     dataReserva: serverTimestamp()
                 };
-                if (existe) transaction.update(ref,Number(bingoId)>=6?{...patch,chaveConsulta:deleteField()}:patch);
+                if (existe) transaction.update(ref,Number(bingoId)>=1?{...patch,chaveConsulta:deleteField()}:patch);
                 else transaction.set(ref,{bingoId:Number(bingoId),n:base.n,nBanco:base.nBanco,...patch});
-                if(Number(bingoId)>=6) transaction.set(doc(db,'cartelas_disponibilidade',ref.id),{bingoId:Number(bingoId),n:base.n,status:'reservada'});
+                if(Number(bingoId)>=1) transaction.set(doc(db,'cartelas_disponibilidade',ref.id),{bingoId:Number(bingoId),n:base.n,status:'reservada'});
             }
             transaction.set(reservaRef, {
                 bingoId: Number(bingoId), nomeComprador: nome,
@@ -1155,6 +1134,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.7.3 — banco permanente</div>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.8.1 — banco permanente</div>
 </body>
 </html>
