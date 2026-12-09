@@ -619,7 +619,7 @@ window.verMinhasCartelas = async () => {
                     </div>
                     <div class="font-semibold text-slate-800 mb-1">${escapeHTML(nomeCartela(c) || "Participante não informado")}</div>
                     <div class="text-purple-600 font-mono text-[12px] break-words leading-relaxed">
-                        ${vendaPublicaBanco?'Dezenas no link privado após a reserva':dezenas}
+                        ${dezenas}
                     </div>
                 </div>
             `;
@@ -714,7 +714,7 @@ async function init() {
                 const r=bancoRef(dadosBingo),len=r.fim-r.inicio+1;
                 if(!Number.isSafeInteger(len)||len<1||len>10317)throw Error('Intervalo inválido.');
                 vendaPublicaBanco=true;
-                baseBanco=Array.from({length:len},(_,j)=>({n:j+1,nBanco:r.inicio+j,bingoId:Number(bingoId),key:docIdCartela(bingoId,j+1),status:'livre',b:[],i:[],n_col:[],g:[],o:[]}));
+                baseBanco=await bases(db,dadosBingo,Number(bingoId));
                 carregarCartelas();return;
             }
             if(Number(bingoId)===6 && dadosBingo.privacidadePiloto!==true) throw Error('Conclua a migração 3B antes do teste.');
@@ -877,7 +877,7 @@ function renderCarrinho() {
                         Cartela ${numCartela} -
                     </span>
                     <span class="text-blue-600 font-mono">
-                        ${vendaPublicaBanco?'Dezenas no link privado após a reserva':dezenas}
+                        ${dezenas}
                     </span>
                 </div>
             `;
@@ -1155,6 +1155,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.7.1 — banco permanente</div>
+<div style="text-align:center;padding:12px;color:#64748b;font-size:11px">Vendas 3.7.7.3 — banco permanente</div>
 </body>
 </html>
