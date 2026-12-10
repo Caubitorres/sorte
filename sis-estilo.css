@@ -14,3 +14,30 @@ body.sis-print-ui{background:var(--sis-bg);color:#17243a;font:15px system-ui,san
 }
 @media screen and (max-width:640px){body.sis-print-ui{padding:0 8px}.sis-print-ui>.admin-panel{padding:14px}.sis-public-brand{padding:9px 12px}.sis-public-brand strong{font-size:18px}}
 @media print{.sis-public-brand,.sis-screen-footer{display:none!important}}
+
+/* SIS 3.8.7 — Telão responsivo; projeção em tela cheia */
+@media screen {
+body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
+.sis-telao > .sis-public-brand,.sis-telao > header,.sis-telao > #connection,.sis-telao > main,.sis-telao > footer{max-width:var(--sis-width);margin-left:auto;margin-right:auto}
+.sis-telao > .sis-public-brand{margin-top:16px;margin-bottom:20px;border-radius:12px;padding:12px 16px}
+.sis-telao .sis-public-brand-inner{flex-wrap:wrap;max-width:none}
+.sis-telao .sis-public-mark{border:3px solid var(--sis-on-main);font-weight:900}
+.sis-telao .sis-public-brand strong{font-size:21px;font-weight:900}
+.sis-telao #sales-back{margin-left:auto;display:inline-flex;align-items:center;background:var(--sis-accent);color:var(--sis-on-accent)!important;border:0;font-weight:650;padding:10px 12px;text-decoration:none}
+.sis-telao > header{border-top:4px solid var(--sis-accent);border-bottom:1px solid #dce4ee;border-radius:14px;padding:18px 20px;box-shadow:0 3px 15px #17243b0b}
+.sis-telao h1{font-size:26px;overflow-wrap:anywhere}.sis-telao .box{border-radius:14px;box-shadow:0 3px 15px #17243b0b}
+.sis-telao .layout{grid-template-columns:minmax(170px,1fr) minmax(0,3fr) minmax(170px,1fr)}
+.sis-telao .ball{width:clamp(130px,20vw,260px)}.sis-telao .disc span{font-size:clamp(22px,3.5vw,45px)}.sis-telao .disc strong{font-size:clamp(46px,7vw,105px)}
+.sis-telao .board .cell{min-height:0;font-size:clamp(10px,1.3vw,19px)}
+.sis-telao.telao-full > .sis-public-brand,.sis-telao.telao-full > footer{display:none}
+.sis-telao.telao-full{padding:8px;background:var(--sis-bg)}
+.sis-telao.telao-full > header,.sis-telao.telao-full > #connection,.sis-telao.telao-full > main{max-width:none}
+.sis-telao.telao-full > header{padding:8px 12px}.sis-telao.telao-full #som,.sis-telao.telao-full #vib,.sis-telao.telao-full #anim{display:none}
+.sis-telao.telao-full .ball{width:clamp(110px,min(22vw,30vh),360px)}
+.sis-telao.telao-full .disc strong{font-size:clamp(42px,min(9vw,12vh),145px)}
+.sis-telao.telao-full .disc span{font-size:clamp(20px,min(4vw,6vh),60px)}
+.sis-telao.telao-full .board .cell{aspect-ratio:auto;min-height:clamp(20px,5vh,65px);font-size:clamp(12px,1.7vw,26px)}
+.sis-telao.telao-full .layout{gap:8px}.sis-telao.telao-full .box{padding:10px;margin-bottom:8px}.sis-telao.telao-full .center p{margin:8px 0}
+}
+@media screen and (max-width:1050px){.sis-telao .ball{width:min(42vw,260px)}.sis-telao .disc strong{font-size:clamp(46px,9vw,105px)}.sis-telao .board .cell{font-size:clamp(9px,2vw,18px)}}
+@media screen and (max-width:640px){body.sis-telao{padding:0 8px 8px}.sis-telao > .sis-public-brand{margin-top:8px;margin-bottom:10px;padding:10px}.sis-telao > header{padding:12px}.sis-telao h1{font-size:22px}.sis-telao .sis-public-brand strong{font-size:18px}.sis-telao #sales-back{font-size:12px;padding:8px;margin-left:auto}.sis-telao .board .cell{font-size:clamp(9px,2.8vw,14px)}}
