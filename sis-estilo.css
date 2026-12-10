@@ -15,7 +15,7 @@ body.sis-print-ui{background:var(--sis-bg);color:#17243a;font:15px system-ui,san
 @media screen and (max-width:640px){body.sis-print-ui{padding:0 8px}.sis-print-ui>.admin-panel{padding:14px}.sis-public-brand{padding:9px 12px}.sis-public-brand strong{font-size:18px}}
 @media print{.sis-public-brand,.sis-screen-footer{display:none!important}}
 
-/* SIS 3.8.7 — Telão responsivo; projeção em tela cheia */
+/* SIS 3.8.8 — Telão responsivo; projeção em tela cheia */
 @media screen {
 body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
 .sis-telao > .sis-public-brand,.sis-telao > header,.sis-telao > #connection,.sis-telao > main,.sis-telao > footer{max-width:var(--sis-width);margin-left:auto;margin-right:auto}
