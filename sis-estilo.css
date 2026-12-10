@@ -1,4 +1,4 @@
-/* SIS Sorteios 3.8.12 — CONFIGURAÇÕES VISUAIS
+/* SIS Sorteios 3.8.13 — CONFIGURAÇÕES VISUAIS
    Altere as medidas abaixo para todas as páginas. Impressão A4 e projeção
    em tela cheia mantêm regras próprias. As cores são geridas por sis-tema.js. */
 :root {
@@ -38,7 +38,7 @@ body.sis-print-ui{background:var(--sis-bg);color:#17243a;font:15px system-ui,san
 @media screen and (max-width:640px){body.sis-print-ui{padding:0 8px}.sis-print-ui>.admin-panel{padding:14px}.sis-public-brand{padding:9px 12px}.sis-public-brand strong{font-size:18px}}
 @media print{.sis-public-brand,.sis-screen-footer{display:none!important}}
 
-/* SIS 3.8.12 — Telão responsivo; projeção em tela cheia */
+/* SIS 3.8.13 — Telão responsivo; projeção em tela cheia */
 @media screen {
 body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
 .sis-telao > .sis-public-brand,.sis-telao > header,.sis-telao > #connection,.sis-telao > main,.sis-telao > footer{max-width:var(--sis-width);margin-left:auto;margin-right:auto}
@@ -65,7 +65,7 @@ body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
 @media screen and (max-width:1050px){.sis-telao .ball{width:min(42vw,260px)}.sis-telao .disc strong{font-size:clamp(46px,9vw,105px)}.sis-telao .board .cell{font-size:clamp(9px,2vw,18px)}}
 @media screen and (max-width:640px){body.sis-telao{padding:0 8px 8px}.sis-telao > .sis-public-brand{margin-top:8px;margin-bottom:10px;padding:10px}.sis-telao > header{padding:12px}.sis-telao h1{font-size:22px}.sis-telao .sis-public-brand strong{font-size:18px}.sis-telao #sales-back{font-size:12px;padding:8px;margin-left:auto}.sis-telao .board .cell{font-size:clamp(9px,2.8vw,14px)}}
 
-/* 3.8.12 — rodapé público com o mesmo padrão da Gestão. */
+/* 3.8.13 — rodapé público com o mesmo padrão da Gestão. */
 @media screen {
   body.sis-vendas { min-height:0; padding-bottom:0; }
   body.sis-vendas:has(> #carrinho:not(.translate-y-full)) { padding-bottom:10rem; }
@@ -77,7 +77,7 @@ body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
   }
 }
 
-/* 3.8.12 — resultados unificados do Telão */
+/* 3.8.13 — resultados unificados do Telão */
 @media screen {
 .sis-telao .layout{grid-template-columns:minmax(0,2.7fr) minmax(250px,1fr);align-items:start}
 .sis-telao .winner-card{margin:8px 0;padding:10px;overflow-wrap:anywhere}
@@ -162,12 +162,16 @@ body.sis-telao{padding:0 16px 12px;font:15px system-ui,sans-serif}
 }
 @media print {.sis-header,.sis-footer{display:none!important;}}
 
-/* 3.8.12 — rolagem única no painel integrado. */
+/* 3.8.13 — rolagem única no painel integrado. */
 @media screen {
   body.sis-home {height:auto;min-height:100dvh;overflow:visible;}
-  body.sis-home > .sis-header {position:sticky;top:0;z-index:100;flex:none;}
+  body.sis-home > .sis-header {position:fixed;top:var(--sis-margin);left:50%;transform:translateX(-50%);width:calc(100% - 2 * var(--sis-margin));margin:0;z-index:100;flex:none;}
+  body.sis-home {padding-top:var(--sis-fixed-header-space, 90px);overflow-anchor:none;}
   body.sis-home #workspace {flex:none;min-height:0;}
   body.sis-home #workspace iframe {display:block;width:100%;border:0;}
   html.sis-embedded {height:auto;min-height:0;overflow:hidden;}
   html.sis-embedded body.sis-admin {display:flow-root;height:auto;min-height:0;margin:0;padding:0;overflow:visible;}
 }
+
+@media screen and (max-width:800px){body.sis-home > .sis-header{top:var(--sis-margin-mobile);width:calc(100% - 2 * var(--sis-margin-mobile));margin:0;}}
+@media screen{.sis-width-setting{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #dbe2ea;border-radius:var(--sis-radius)}.sis-width-setting label{font-weight:650}.sis-width-setting input[type=range]{width:100%;accent-color:var(--sis-main);padding:0}.sis-width-setting small{color:#475569}.sis-width-setting button{justify-self:start}}
