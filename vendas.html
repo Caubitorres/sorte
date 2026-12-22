@@ -206,7 +206,7 @@
 
 </style>
 <style>[hidden]{display:none!important}</style><style>
-/* Prévia visual SIS Sorteios 3.8.20 — somente apresentação */
+/* Prévia visual SIS Sorteios 3.8.21 — somente apresentação */
 
 body{background:var(--sis-bg);color:var(--sis-main);font-family:system-ui,sans-serif}
 body > .max-w-4xl{max-width:var(--sis-width);background:#fff;border:1px solid #dce4ee;border-radius:12px;box-shadow:0 3px 16px #1423330c;padding:20px;margin:16px auto 0}
@@ -242,7 +242,7 @@ body > .max-w-4xl > nav > *{flex:1 1 160px;text-align:center;background:var(--si
 #btnWhatsConfirmar,#btnCopiarPix,#boxQrCode{border-radius:8px;box-shadow:none}
 input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--sis-accent);outline-offset:2px;box-shadow:none}
 @media(max-width:640px){body{padding-left:0;padding-right:0}.sis-public-brand{padding:9px 12px}.sis-public-brand strong{font-size:18px}body > .max-w-4xl{margin:10px 8px 0;padding:12px}body > .max-w-4xl > header{padding:12px!important;margin-bottom:12px!important}#txtNomeBingo{font-size:1.55rem!important}header .max-w-2xl{grid-template-columns:1fr;gap:4px}body > .max-w-4xl > nav > *{flex-basis:120px;font-size:12px;padding:10px 7px}#gradeCartelas{grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.cartela-item{height:54px}.secao-titulo{flex-wrap:wrap}#sessaoUsuario{padding:10px}}
-</style><link rel="stylesheet" href="sis-estilo.css?v=3.8.20"></head>
+</style><link rel="stylesheet" href="sis-estilo.css?v=3.8.21"></head>
 <body class="sis-vendas font-sans">
 <div class="sis-public-brand sis-header"><div class="sis-public-brand-inner sis-header-row"><span class="sis-public-mark sis-logo" aria-hidden="true">S</span><div class="sis-title"><strong>SIS <b>SORTEIOS</b></strong><small>Sistema Integrado de Sorteios</small></div></div></div>
 
@@ -388,7 +388,7 @@ input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--sis-acc
     </div>
 
 <script type="module">
-import {setupPublicTheme} from "./sis-tema.js?v=3.8.20";
+import {setupPublicTheme} from "./sis-tema.js?v=3.8.21";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import {
     getFirestore,
@@ -709,7 +709,7 @@ function formatarDataBR(dataString) {
 }
 
 let salesOpen=false, saleEvent=null, saleActive=null, salePhase=null;
-function updateSaleView(){if(!saleEvent)return;const st=saleEvent.status;const open=saleEvent.status==='aberto'&&(saleEvent.vendasIndependentes===true||saleActive===Number(bingoId))&&saleEvent.privacidadePiloto===true&&!!bancoRef(saleEvent);const phase=salePhase;const was=salesOpen;salesOpen=open;const el=id=>document.getElementById(id);el('sales-section').hidden=!open;el('go-buy').hidden=!open;el('sales-closed').hidden=open;el('go-live').hidden=false;el('go-live').href='telao.html?id='+encodeURIComponent(bingoId)+'&v=3.8.20';el('go-live').textContent=st==='encerrado'||phase==='encerrado'?'Consultar resultado':phase==='pausado'?'Sorteio pausado':phase==='aguardando'?'Aguardando sorteio':st==='andamento'||phase==='andamento'?'🔴 Acompanhar ao vivo':open?'Acompanhar sorteio':'Aguardando sorteio';el('txtStatusBingo').textContent=phase==='pausado'?'SORTEIO PAUSADO':phase==='aguardando'&&st==='andamento'?'AGUARDANDO SORTEIO':st==='aberto'&&!open?'VENDAS ENCERRADAS':traduzirStatus(st);el('closed-title').textContent=st==='rascunho'?'Vendas em breve':'Vendas encerradas';el('closed-text').textContent=st==='rascunho'?'Este bingo está sendo preparado. Aguarde a liberação das cartelas.':'Já adquiriu sua cartela? Consulte suas cartelas ou acompanhe o sorteio.';if(was&&!open){selecionadas=[];el('carrinho').classList.add('translate-y-full');if(unsubscribeCartelas){unsubscribeCartelas();unsubscribeCartelas=null;}}if(!was&&open){if(baseBanco&&vendaPublicaBanco)carregarCartelas();else location.reload();}}
+function updateSaleView(){if(!saleEvent)return;const st=saleEvent.status;const open=saleEvent.status==='aberto'&&(saleEvent.vendasIndependentes===true||saleActive===Number(bingoId))&&saleEvent.privacidadePiloto===true&&!!bancoRef(saleEvent);const phase=salePhase;const was=salesOpen;salesOpen=open;const el=id=>document.getElementById(id);el('sales-section').hidden=!open;el('go-buy').hidden=!open;el('sales-closed').hidden=open;el('go-live').hidden=false;el('go-live').href='telao.html?id='+encodeURIComponent(bingoId)+'&v=3.8.21';el('go-live').textContent=st==='encerrado'||phase==='encerrado'?'Consultar resultado':phase==='pausado'?'Sorteio pausado':phase==='aguardando'?'Aguardando sorteio':st==='andamento'||phase==='andamento'?'🔴 Acompanhar ao vivo':open?'Acompanhar sorteio':'Aguardando sorteio';el('txtStatusBingo').textContent=phase==='pausado'?'SORTEIO PAUSADO':phase==='aguardando'&&st==='andamento'?'AGUARDANDO SORTEIO':st==='aberto'&&!open?'VENDAS ENCERRADAS':traduzirStatus(st);el('closed-title').textContent=st==='rascunho'?'Vendas em breve':'Vendas encerradas';el('closed-text').textContent=st==='rascunho'?'Este bingo está sendo preparado. Aguarde a liberação das cartelas.':'Já adquiriu sua cartela? Consulte suas cartelas ou acompanhe o sorteio.';if(was&&!open){selecionadas=[];el('carrinho').classList.add('translate-y-full');if(unsubscribeCartelas){unsubscribeCartelas();unsubscribeCartelas=null;}}if(!was&&open){if(baseBanco&&vendaPublicaBanco)carregarCartelas();else location.reload();}}
 async function syncExpandedRange(event){
  const previous=bancoRef(dadosBingo), next=bancoRef(event);
  if(!baseBanco||!previous||!next||previous.fim===next.fim)return;
@@ -808,8 +808,12 @@ function carregarCartelas() {
         let totalReservadas = 0;
         let totalPagas = 0;
 
+        const registros=snap.docs.map(d=>({...d.data(),key:d.id}));
+        const nomesPublicos=new Map(vendaPublicaBanco
+            ? registros.map(c=>[Number(c.n),c.nomePublico||''])
+            : []);
         try {
-        todasCartelasDados = combinar(baseBanco, snap.docs.map(d => ({...d.data(), key:d.id})));
+        todasCartelasDados = combinar(baseBanco, registros);
         } catch(e) { grade.textContent = e.message; document.getElementById('loading').style.display='none'; return; }
         todasCartelasDados.forEach(c => {
 
@@ -834,18 +838,11 @@ function carregarCartelas() {
             div.dataset.whatsapp = telefone(c.whatsapp || c.whatsappComprador);
 
             if (ocupada) {
-                // EXIBE O NOME MASCARADO (EX: JOÃO S.) CASO EXISTA NO BANCO, SENÃO EXIBE O STATUS
-                let textoExibicao = status.toUpperCase();
-                const nomeExibicao = c.nomeComprador || c.comprador || '';
-                if (nomeExibicao) {
-                    textoExibicao = mascararNome(nomeExibicao);
-                }
-
+                const nomePublico=nomesPublicos.get(Number(c.n))||'';
                 div.innerHTML = `
-                    <span class="text-[10px] mb-0.5 text-white">${c.n}</span>
-                    <span class="text-[8px] uppercase truncate px-1 font-bold w-full text-center text-white">
-                        ${escapeHTML(textoExibicao)}
-                    </span>
+                    <span class="text-[10px] text-white">${c.n}</span>
+                    <span class="text-[8px] uppercase font-bold text-white">${status}</span>
+                    ${nomePublico ? `<span class="text-[9px] truncate px-1 w-full text-center text-white">${escapeHTML(nomePublico)}</span>` : ''}
                 `;
             } else {
                 div.innerText = c.n;
@@ -972,7 +969,8 @@ document.getElementById('btnConfirmar').onclick = async () => {
                 if(snap.exists()&&snap.data().status!=='livre')throw Error('Cartela indisponível.');if(c.n<1||c.n>a.fim-a.inicio+1)throw Error('Cartela inválida.');
                 const apelido=m==='simples'?alias(c.nome):c.nome;
                 t.set(doc(db,'cartelas_privadas',id),{bingoId:bid,n:c.n,nBanco:a.inicio+c.n-1,status:'reservada',nomeComprador:c.nome,comprador:c.nome,whatsapp:z,whatsappComprador:z,responsavelReserva:nome,dataReserva:serverTimestamp(),grupoConsulta:g,apelidoConsulta:apelido});
-                t.set(ar,{bingoId:bid,n:c.n,status:'reservada'});
+                const nomePublico=c.nome.trim().split(/\s+/)[0];
+                t.set(ar,{bingoId:bid,n:c.n,status:'reservada',nomePublico});
                 t.set(doc(db,...groupPath(bid,g),id),{n:c.n,apelido});
               });feitas.push(c);
              }catch(e){falhas.push(c.n);configAlterada=e.message.includes('configuração alterada');if(e.code==='unavailable'||e.code==='permission-denied'||configAlterada){for(const rest of pedido.slice(pedido.indexOf(c)+1))falhas.push(rest.n);break;}}
@@ -1196,6 +1194,6 @@ document.getElementById('compZap').addEventListener('input', function(e) {
 
 init();
 </script>
-<footer class="sis-screen-footer sis-footer">SIS Sorteios — Versão 3.8.20</footer>
+<footer class="sis-screen-footer sis-footer">SIS Sorteios — Versão 3.8.21</footer>
 </body>
 </html>
