@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+
+
+
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIS Sorteios | Sorteio</title>
+
+
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align:center; padding:10px; background: #f4f4f4; margin:0; }
+    .app-header { background: #333; color: #ff9800; padding: 15px; margin-bottom: 10px; border-radius: 0 0 15px 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    .app-header h1 { margin: 0; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; font-weight: 900; }
+    .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width:var(--sis-width); margin: 0 auto 10px auto; }
+    
+    .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; text-align: left; background: #eee; padding: 15px; border-radius: 8px 8px 0 0; }
+    .config-grid label { font-weight: bold; font-size: 11px; color: #555; text-transform: uppercase; }
+    input, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; margin-top: 3px; font-family: inherit; }
+    
+    .premios-escritos { background: #e9ecef; padding: 10px 15px; border-radius: 0; text-align: left; border: 1px solid #ccc; border-top: none; }
+    
+    .action-bar { display: flex; gap: 2px; margin-bottom: 15px; }
+    .btn-save { background: #28a745; flex: 2; font-size: 16px; border-radius: 0 0 0 8px; color: white; padding: 15px; border: none; cursor: pointer; font-weight: bold; }
+    .btn-backup { background: #6f42c1; flex: 1; color: white; border: none; cursor: pointer; font-weight: bold; }
+    .btn-restore { background: #17a2b8; flex: 1; border-radius: 0 0 8px 0; color: white; border: none; cursor: pointer; font-weight: bold; }
+
+    .alerta-bingo { padding: 15px; margin-bottom: 10px; border-radius: 8px; font-weight: bold; display: none; animation: pulse 1.5s infinite; font-size: 18px; }
+    .alerta-armada { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alerta-ganhador { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; font-size: 24px; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+    .main-layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; width: 100%; }
+    .linha { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .letra-col { width: 40px; min-width: 40px; aspect-ratio: 1/1; font-weight: bold; background: #333; color: white; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+    .num { border: 1px solid #ddd; background: white; cursor: pointer; border-radius: 4px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; transition: 0.2s; }
+    .selected { background: #ff9800; color: white; font-weight: bold; border-color: #e68a00; box-shadow: inset 0 0 8px rgba(0,0,0,0.1); }
+    #ultimo { font-size: 100px; font-weight: bold; color: #d32f2f; line-height: 1; margin: 10px 0; }
+    #contador { font-size: 20px; color: #666; font-weight: bold; margin-bottom: 10px; }
+    .info-box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 15px; text-align: left; margin-bottom: 15px; }
+    .info-box h3 { margin: 0 0 10px 0; font-size: 16px; border-bottom: 2px solid #ff9800; padding-bottom: 5px; }
+    .lista-resumo { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+    .lista-resumo li { padding: 8px 0; border-bottom: 1px solid #eee; line-height: 1.4; }
+    .badge-armada { display: inline-block; background: #ff9800; color: white; padding: 3px 8px; border-radius: 10px; margin: 2px; font-size: 12px; font-weight: bold; }
+    
+    button { padding: 12px 18px; cursor: pointer; border-radius: 6px; border: none; background: #007bff; color: white; font-weight: bold; }
+    .btn-reset { background: #dc3545; }
+    
+    .switch-pago { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; padding: 10px; border-radius: 8px; border: 2px solid #28a745; margin-bottom: 5px; }
+    
+    /* Estilo do botão automático atualizado */
+    .btn-auto-toggle { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; font-size: 16px; transition: 0.3s; border: 2px solid #333; font-weight: 900; letter-spacing: 1px; }
+    .auto-off { background: #e0e0e0; color: #333; }
+    .auto-on { background: #d32f2f; color: white; border-color: #8b0000; box-shadow: 0 4px 10px rgba(211, 47, 47, 0.4); }
+
+    #loginBox { position:fixed; top:0; left:0; width:100%; height:100%; background:#000; color:#ff9800; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; }
+button:disabled{opacity:.5;cursor:not-allowed}.num[aria-disabled=true]{cursor:default} #status{font-weight:bold} @media(max-width:800px){.main-layout{grid-template-columns:1fr}.grid{gap:1px}.num{font-size:11px}.letra-col{width:24px;min-width:24px}}
+ .toolbar{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0}.toolbar button{flex:1 1 140px}.opts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:10px;background:#eee}.opts input{width:auto}select{padding:9px;max-width:100%}#fase{font-weight:900;color:#176b44}.spin{animation:spin .55s ease-out}@keyframes spin{from{transform:rotate(-180deg) scale(.25);opacity:.2}to{transform:rotate(0) scale(1);opacity:1}} @media(prefers-reduced-motion:reduce){.spin,.alerta-bingo{animation:none}} 
+#checkResult{margin-top:12px} .check-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;max-width:480px;margin:12px auto}.check-cell{display:flex;align-items:center;justify-content:center;min-height:42px;border:1px solid #ccc;border-radius:4px;font-size:clamp(18px,4vw,30px);background:#f0f0f0;color:#222}.check-head{background:#333;color:white;font-weight:bold}.check-hit{background:#218838;color:white;border-color:#218838;font-weight:bold}.check-summary{font-weight:bold;text-align:center;margin:8px 0}.check-missing{color:#555;overflow-wrap:anywhere}.check-tools{display:flex;gap:8px;align-items:center}.check-tools input{flex:1;min-width:0}.check-tools button{flex-shrink:0}
+#decisao{border:1px solid #d9a33a;background:#fff8e7;border-radius:8px;padding:10px;margin:8px 0;text-align:left}#decisao[hidden]{display:none}#decisao button{padding:8px 12px;margin:3px}#decisao p{margin:5px 0}footer{font-size:12px;color:#666;padding:16px} </style>
+<style id="bp-nav-style">
+.bp-nav{box-sizing:border-box;max-width:var(--sis-width);margin:10px auto;padding:10px 14px;background:#202a38;color:#fff;border-radius:10px;font:14px system-ui,sans-serif;text-align:left}.bp-nav-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.bp-nav-brand{font-weight:800;letter-spacing:.04em}.bp-nav-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.bp-nav a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:8px 4px;background:#344255;color:white;text-decoration:none;border-radius:6px;font-weight:600;text-align:center}.bp-nav a[aria-current=page]{background:#2563eb;box-shadow:inset 0 -2px 0 #a5c8ff}.bp-nav a:focus-visible,.bp-nav button:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}.bp-nav button{background:#344255;color:white;border:1px solid #64748b;border-radius:6px;padding:6px 10px;font:600 12px system-ui;cursor:pointer}.bp-nav [hidden]{display:none!important}.bp-footer{text-align:center;color:#64748b;font:12px system-ui;padding:12px 8px}.bp-action{display:inline-block;background:#2563eb;color:white!important;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:600}.bp-action:hover{background:#1d4ed8}@media(max-width:480px){.bp-nav{margin:6px 8px;padding:8px}.bp-nav a{font-size:12px;gap:3px}.bp-nav-brand{font-size:12px}}@media print{.bp-nav,.bp-footer,.bp-action{display:none!important}}
+</style><style id="sis-identity">.bp-nav{background:#142333;border:1px solid #34485d;border-bottom:3px solid #efa824}.bp-nav-brand{display:flex;align-items:center;gap:10px;letter-spacing:0}.sis-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#efa824;color:#142333;border:3px solid #fff;font-size:24px;font-weight:900;flex-shrink:0}.sis-word{font-size:21px;line-height:1.15;color:#fff;font-weight:900}.sis-word b{color:#efa824}.sis-word small{display:block;font-size:10px;color:#d8e2ed;font-weight:500;margin-top:3px}.bp-nav a{background:#26394e}.bp-nav a[aria-current=page]{background:#efa824;color:#142333;box-shadow:none}.bp-nav a:focus-visible{outline-color:#fff}.bp-nav button{background:#26394e}.app-header{background:#142333;color:#efa824}.app-header small{color:#fff}main>header{border-top-color:#efa824}@media(max-width:480px){.sis-word{font-size:16px}.sis-word small{font-size:9px}.sis-mark{width:32px;height:32px;font-size:20px}}</style><link rel="stylesheet" href="sis-estilo.css?v=3.8.28"><script>if(window.self!==window.top&&new URLSearchParams(location.search).get("painel")==="1")document.documentElement.classList.add("sis-embedded");</script><style>.sis-embedded .bp-footer{display:none!important}.sis-embedded .bp-nav{display:none!important}.sis-embedded body.sis-admin main,.sis-embedded body.sis-admin .draw-shell{margin-top:12px}</style><style>@media(max-width:600px){button[onclick="sortear()"]{display:block;width:100%;min-height:60px;margin:0 0 10px!important}}</style><style>.draw-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px!important}.draw-title h1,.draw-title #fase{margin:0!important}.config-grid{padding:8px!important;gap:6px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}.config-grid input{padding:4px!important;border:0!important;background:transparent!important;font-weight:600}.premios-escritos{padding:6px!important}.winner-card{padding:10px!important;margin:6px 0!important;border:1px solid #c8a24a;border-radius:8px}.winner-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.winner-row b{flex:1}.winner-ball{display:inline-grid;place-items:center;background:#efa824;color:#142333;border-radius:50%;min-width:40px;height:40px;font-weight:700}@media(max-width:700px){.config-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}</style></head>
+
+<body class="sis-admin"><nav class="bp-nav sis-header" aria-label="Navegação principal"><div class="bp-nav-top sis-header-row"><span class="bp-nav-brand"><span class="sis-mark sis-logo" aria-hidden="true">S</span><span class="sis-word sis-title">SIS <b>SORTEIOS</b><small>Sistema Integrado de Sorteios</small></span></span><button type="button" id="bp-menu-toggle" aria-controls="bp-menu-links" aria-expanded="true">Ocultar menu</button><div class="sis-account" id="sis-account" hidden><span id="sis-email"></span><button onclick="sair()" type="button">Sair</button></div></div><div class="bp-nav-links" id="bp-menu-links"><a href="admin.html"><span aria-hidden="true">⚙</span>Gestão</a><a href="controle.html"><span aria-hidden="true">💳</span>Controle</a><a href="sorteio.html" aria-current="page"><span aria-hidden="true">🎱</span>Sorteio</a><a href="telao.html" target="_blank" rel="noopener"><span aria-hidden="true">▣</span>Telão</a></div></nav>
+
+<div id="loginBox">
+    <h1>SIS SORTEIOS</h1>
+    <button onclick="login()">Entrar com Google</button><p id="loginMsg"></p>
+</div>
+
+<div class="draw-shell"><header class="draw-title"><h1>Realização do sorteio</h1><h2 id="drawFullName" class="draw-full-name" hidden></h2><p id="fase"></p></header>
+
+<div class="card draw-control-card">
+    <label class="draw-bingo-select">Consultar bingo: <select id="historico"><option value="">Bingo ativo</option></select></label> <p id="status" role="status">Aguardando login...</p><div class="config-grid">
+        <div hidden><label>Nome do Evento</label><input id="nomeBingoInput" placeholder="Ex: Bingo de Natal"></div>
+        <div><label>Letras</label><input id="letrasInput" placeholder="BINGO" maxlength="5"></div>
+        <div><label>Data (DD/MM/AAAA)</label><input id="dataInput" placeholder="22/04/2026" maxlength="10"></div>
+        <div><label>Local</label><input id="localInput" placeholder="Pavilhão Central"></div>
+        <div><label>Hora do Bingo</label><input id="horaInput" type="time"></div>
+        <div><label>Valor Cartela</label><input id="valorInput" placeholder="R$ 10,00"></div>
+        <div><label>Cartelas participantes</label><input id="total" readonly></div>
+    </div>
+    <div class="premios-escritos">
+        <label style="font-weight: bold; font-size: 11px; color: #555;">LISTA DE PRÊMIOS DO BINGO (DESCRIÇÃO COMPLETA)</label>
+        <textarea id="listaPremiosEscritos" rows="1" placeholder="Ex: 1º prêmio: 01 cafeteira, 2º prémio: 01 liquidificador..."></textarea><div id="regraPremiacao" style="font-size:12px;margin-top:5px"></div>
+    </div>
+    
+    <div class="toolbar"><button data-act="start">▶ Iniciar</button><button data-act="save">💾 Salvar sorteio</button><button data-act="pause">⏸ Pausar</button><button data-act="resume">▶ Continuar</button><button data-act="end" style="background:#b91c1c">⏹ Encerrar</button><button data-act="reopen">Reabrir</button><button data-act="undo">↶ Desfazer última bola</button><button onclick="salvarBackup()">📥 Backup JSON</button><button id="report">📋 Relatório A4</button><button id="full">Tela cheia</button><a href="telao.html" id="abrirTelao" target="_blank" rel="noopener">Abrir telão</a></div><details class="sis-options"><summary>Configurações do sorteio</summary><div class="opts"><label><input type="checkbox" id="spaceDraw" checked> Barra de espaço</label><label><input type="checkbox" id="motion"> Movimento</label><label><input type="checkbox" id="vibrate"> Vibração</label><label><input type="checkbox" id="animate"> Animação</label><label><input type="checkbox" id="alerts"> Alertas por voz</label><label><input type="checkbox" id="pauseWinner" checked> Pausar ao ganhar</label><label>Sensibilidade <select id="sensitivity"><option value="23">Baixa</option><option value="16" selected>Média</option><option value="11">Alta</option></select></label></div></details>
+
+    <div class="main-layout">
+        <div>
+            <div id="msgArmada" class="alerta-bingo alerta-armada">⚠️ TEMOS CARTELAS ARMADAS!</div>
+            <div id="msgGanhador" class="alerta-bingo alerta-ganhador">🎊 BINGO! TEMOS GANHADOR!</div>
+
+            <div id="ultimo">--</div>
+            <div id="contador">0 de 75</div><section id="decisao" hidden aria-live="polite"></section>
+            
+            <div class="draw-ball-controls" style="margin: 15px 0; background: #f9f9f9; padding: 15px; border-radius: 10px; border: 1px solid #ddd;">
+                <button onclick="sortear()" style="background:#28a745; font-size: 22px; padding: 15px 40px; margin-right: 15px;">🎲 SORTEAR</button><div class="sis-draw-hint" style="font-size:12px;margin:8px 0">Toque ou clique em Sortear. No notebook, use a barra de espaço quando habilitada.</div>
+                <input id="inputNumero" type="text" inputmode="numeric" placeholder="Nº" style="width: 70px; height: 50px; text-align: center; font-size: 22px; vertical-align: middle;">
+                <button onclick="inserirManual()" style="height: 50px;">ADD</button>
+                <button id="btnSom" onclick="toggleSom()" style="height: 50px;">🔇 SOM</button>
+                <button class="btn-reset" onclick="resetar()" style="height: 50px;">🔄 Reiniciar sorteio</button>
+            </div>
+
+            <div id="painel"></div><div class="info-box draw-recent"><h3>Últimas cinco bolas</h3><div id="recent"></div><details><summary>Histórico completo</summary><div id="sequence"></div></details></div><div class="info-box draw-check"><h3>Conferir cartela</h3><div class="check-tools"><input id="checkN" type="number" min="1" step="1" placeholder="Número da cartela" aria-label="Número da cartela"><button id="check">Conferir</button></div><div id="checkResult" aria-live="polite"></div></div>
+        </div>
+
+        <div>
+            <div class="switch-pago">
+                <label>Participantes <select id="filtroPagas"><option value="paid">Somente pagas</option><option value="occupied">Pagas e reservadas</option><option value="manual" selected>Pagas e reservadas + livres escolhidas</option><option value="all">Todas (inclusive livres)</option><option value="reserved" hidden>Somente reservadas</option></select></label>
+                <div id="manualPool"><label>Cartelas livres entregues <input id="manualCards" placeholder="Ex.: 1-32, 40, 47"></label><small>As pagas e reservadas entram automaticamente. Informe só as livres que você entregou.</small><br><small id="manualStatus" aria-live="polite"></small></div>
+            </div>
+
+            <!-- BOTÃO SORTEIO AUTOMÁTICO ON/OFF -->
+            <button id="btnAutoMode" class="btn-auto-toggle auto-off" onclick="toggleAutoMode()">SORTEIO AUTOMÁTICO: OFF</button>
+
+            <div class="info-box">
+                <h3>🏆 PRÊMIOS E RESULTADOS</h3>
+                <ul id="listaGanhadores" class="lista-resumo"><li style="color:#999">Aguardando sorteio...</li></ul>
+            </div>
+
+            <div class="info-box">
+                <h3>🔥 CARTELAS ARMADAS (<span id="countArmadas">0</span>)</h3>
+                <div id="listaArmadas"><small style="color:#999">Nenhuma armada...</small></div>
+            </div>
+            
+            <p style="font-size: 12px; color: #777; text-align: left; padding: 0 10px;">* O botão abaixo repete a voz do último número sorteado para o salão.</p>
+            <button onclick="repetirAudio()" style="width:100%; background:#6c757d; padding: 15px;">🔁 REPETIR VOZ DA PEDRA</button>
+            
+        </div>
+    </div>
+</div>
+
+</div><footer class="bp-footer sis-footer">SIS Sorteios — Versão 3.8.28 | Desenvolvido por Caubí Torres</footer>
+<script type="module">
+import {setupTheme} from "./sis-tema.js?v=3.8.28";
+
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import {getFirestore,doc,collection,query,where,onSnapshot,runTransaction,getDocs,getDocsFromServer} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import {bancoRef,bases,combinar} from './sis-integracao.mjs';
+const app=initializeApp({apiKey:'AIzaSyB1bQdY2gf_H0iMLDHpUV8QndHKAL0pBrw',authDomain:'bingoprof02.firebaseapp.com',projectId:'bingoprof02',storageBucket:'bingoprof02.firebasestorage.app',messagingSenderId:'755685896288',appId:'1:755685896288:web:5fa9b3befec5d2bdb59305'}),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const cfg=doc(db,'configuracoes','vendas');
+let pilotState=null, livePilot=false, baseRows=null, occupationRows=null, baseKey=null, basePending=false, occupationLive=false; const pilot=()=>!!(id>=1&&bingo?.privacidadePiloto===true&&bancoRef(bingo)&&((!historyMode&&id===activeId)|| (historyMode&&['andamento','encerrado'].includes(bingo.status)))&&['aberto','fechado','andamento','encerrado'].includes(bingo.status));
+let checkedNumber=null; let activeId=0,historyMode=false; let id=0,bingo=null,cards=[],state=null,stops=[],stopCfg=null,epoch=0,busy=false,liveCfg=false,liveBingo=false,liveCards=false,auto=false,sound=false;
+const canonical = v => Array.isArray(v) ? v.map(canonical) : v !== null && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+const signature = v => JSON.stringify(canonical(v));
+const blank=()=>({sorteados:[],premios:[],armadas:[],participantes:[],somentePagas:false,fase:"aguardando",filtro:"paid",inicio:null,fim:null,alteracoes:[],revisao:0,validacao:2,candidatos:[],descartes:[],horariosBolas:[]});
+const numberId=x=>Number(String(x??'').replace(/^bingo_/,''));
+const letters=()=>{const v=bingo?.letras||'BINGO',a=Array.isArray(v)?v:[...String(v)];return a.length===5?a:['B','I','N','G','O']};
+const msg=t=>$('status').textContent=t;
+const fail=e=>msg('Erro: '+(e.code||'')+' '+e.message);
+const valid=c=>{const cols=[c.b,c.i,c.n_col,c.g,c.o];if(!cols.every(a=>Array.isArray(a)&&a.length===5))return false;return cols.every((a,i)=>a.every(x=>Number.isInteger(Number(x))&&Number(x)>=i*15+1&&Number(x)<=i*15+15)&&new Set(a.map(Number)).size===5)};
+const paid=c=>['paga','vendida'].includes(String(c.status).toLowerCase());
+function selectParticipants(input,available) {
+ const numbers=new Set();
+ const byNumber=new Map(available.map(card=>[Number(card.n),card]));
+ if(!input.trim())return [];
+ for(const part of input.trim().split(/[,;\s]+/)){
+  const match=part.match(/^(\d+)(?:-(\d+))?$/);
+  const first=Number(match?.[1]),last=Number(match?.[2]??match?.[1]);
+  if(!match||!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||first<1||last<first||last-first>=available.length)
+   throw Error('Lista inválida. Use números e intervalos como 1-32, 40, 47.');
+  for(let number=first;number<=last;number++){
+   if(!byNumber.has(number))throw Error('A cartela '+number+' não está disponível neste bingo.');
+   numbers.add(number);
+  }
+ }
+ return available.filter(card=>numbers.has(Number(card.n)));
+}
+const reserved=c=>String(c.status).toLowerCase()==='reservada';
+const occupied=c=>paid(c)||reserved(c);
+function eligible(available=cards,filter=$('filtroPagas').value,manual=$('manualCards').value){
+ const validCards=available.filter(valid);
+ if(filter==='manual'){
+  const chosen=new Set(selectParticipants(manual,validCards).map(c=>Number(c.n)));
+  return validCards.filter(c=>occupied(c)||chosen.has(Number(c.n)));
+ }
+ const filterByStatus={paid,reserved,occupied};
+ if(filter==='all')return validCards;
+ return validCards.filter(filterByStatus[filter]||paid);
+}
+function participantPreview(s){
+ const manual=$('filtroPagas').value==='manual';
+ $('manualPool').hidden=!manual||locked(s);
+ $('manualCards').disabled=busy||locked(s);
+ if(locked(s))return s.participantes.length;
+ try{
+  const selected=eligible();
+  const registered=selected.filter(occupied);
+  const freeCount=selected.length-registered.length;
+  $('manualStatus').textContent=selected.length+' em jogo · '+registered.length+' pagas ou reservadas'+
+   (registered.length?' ('+registered.map(c=>c.n).join(', ')+')':'')+' · '+freeCount+' livres escolhidas.';
+  return selected.length;
+ }catch(error){$('manualStatus').textContent=error.message;return 0;}
+}
+function winnerName(prize,n){
+ return (prize.nomesRegistrados||[]).find(row=>Number(row.n)===Number(n))?.nome??buyer(n);
+}
+function editWinnerName(prize,n){
+ const input=prompt('Nome do ganhador da cartela '+n+':',winnerName(prize,n));
+ if(input!==null)change({premio:prize.numero,n:Number(n),nome:input.trim().slice(0,100)},'winnerName');
+}
+const prizePlan=b=> (Array.isArray(b?.premios)?b.premios.map(p=>typeof p==='string'?p:String(p.descricao||p.nome||p.valor||'')):String(b?.premios||'').split('\n')).map(x=>x.trim()).filter(Boolean);
+const plan=(s,b=bingo)=>Array.isArray(s?.planoPremios)?s.planoPremios:prizePlan(b);
+const rule=(s,b=bingo)=>s?.regraEmpate||b?.regraEmpate||'conjunto';
+const ruleLabel=r=>({conjunto:'Entrega conjunta — ganhadores decidem entre si',dividir:'Divisão do valor pela comissão',desempate:'Desempate pela comissão',individual:'Um prêmio por ganhador'})[r]||'Entrega conjunta';
+const complete=(s,b=bingo)=>s.premios.length>=plan(s,b).length;
+const prizeName=(p,s)=>p.descricao||plan(s)[p.numero-1]||'Registro anterior sem prêmio cadastrado correspondente';
+const phase=s=>s?.fase||(s?.sorteados?.length?'andamento':'aguardando'); const locked=s=>phase(s)!=='aguardando'; const canDraw=()=>ready()&&!complete(state)&&!(state.candidatos||[]).length&&['aguardando','andamento'].includes(phase(state)); const buyer=n=>{const c=cards.find(c=>Number(c.n)===Number(n));return c?.nomeComprador||c?.comprador||''};
+const ready=()=>!!(auth.currentUser&&pilot()&&id&&bingo&&state&&liveCfg&&liveBingo&&liveCards&&(!pilot()||livePilot)&&!busy&&cards.length&&cards.every(valid));
+const canReset=()=>ready()&&id===activeId&&['andamento','pausado','encerrado'].includes(phase(state));
+const buttons=[...document.querySelectorAll('button')].filter(b=>['sortear()','inserirManual()','resetar()'].includes(b.getAttribute('onclick')));
+function refresh(){const s=state||blank(),ls=letters(),last=s.sorteados.at(-1);$('ultimo').textContent=last?ls[Math.floor((last-1)/15)]+' '+last:'--';$('contador').textContent=s.sorteados.length+' de 75 pedras';$('filtroPagas').disabled=busy||locked(s)||(historyMode&&!pilot());if(locked(s))$('filtroPagas').value=s.filtro||(s.somentePagas?'paid':'all');$('total').value=participantPreview(s)+' / '+cards.length;$('msgArmada').style.display=s.armadas.length?'block':'none';$('msgGanhador').style.display=s.premios.length&&s.premios.at(-1).pedra===last?'block':'none';$('countArmadas').textContent=s.armadas.length;const list=$('listaGanhadores');list.replaceChildren();const progress=document.createElement('li');progress.textContent=Math.min(s.premios.length,plan(s).length)+' de '+plan(s).length+' prêmios confirmados'+(complete(s)?' — Premiação concluída':' — Em disputa: '+plan(s)[s.premios.length]);list.append(progress);if(s.premios.length>plan(s).length){const warn=document.createElement('li');warn.textContent='Histórico anterior: há mais registros que prêmios cadastrados. Resultados preservados.';list.append(warn)}for(const p of s.premios){const li=document.createElement('li');li.className='winner-card';const heading=document.createElement('strong');heading.textContent=p.numero+'º prêmio — '+prizeName(p,s);li.append(heading);for(const n of p.ganhadores){const row=document.createElement('div');row.className='winner-row';const name=document.createElement('b');name.textContent=winnerName(p,n)||'Ganhador';const detail=document.createElement('span');detail.textContent='Cartela '+String(n).padStart(3,'0');const ball=document.createElement('span');ball.className='winner-ball';ball.textContent=ls[Math.floor((p.pedra-1)/15)]+' '+p.pedra;row.append(name,detail,ball);
+const edit=document.createElement('button');edit.type='button';edit.textContent='Editar nome';edit.disabled=!ready();edit.onclick=()=>editWinnerName(p,n);row.append(edit);li.append(row);}if(phase(s)==='pausado'&&p===s.premios.at(-1)){const fix=document.createElement('button');fix.textContent='Corrigir última premiação';fix.disabled=!ready();fix.onclick=()=>{if(confirm('Retirar a confirmação do último prêmio para nova conferência? O resultado anterior ficará no histórico. Nenhuma bola será apagada.'))change(0,'correctPrize')};li.append(fix)}list.append(li)}const ar=$('listaArmadas');ar.replaceChildren();for(const n of s.armadas){const a=document.createElement('span');a.className='badge-armada';a.textContent=n;ar.append(a)}if(!s.armadas.length)ar.textContent='Nenhuma armada...';const panel=$('painel');panel.replaceChildren();ls.forEach((l,i)=>{const row=document.createElement('div');row.className='linha';const label=document.createElement('div');label.className='letra-col';label.textContent=l;row.append(label);const g=document.createElement('div');g.className='grid';for(let n=i*15+1;n<=i*15+15;n++){const b=document.createElement('div');b.className='num '+(s.sorteados.includes(n)?'selected':'');b.textContent=n;b.setAttribute('aria-disabled',String(!canDraw()||auto));b.onclick=()=>{if(!auto)change(n)};g.append(b)}row.append(g);panel.append(row)});buttons.forEach(b=>b.disabled=(b.getAttribute('onclick')==='resetar()'?!canReset():!canDraw())||(b.getAttribute('onclick')==='inserirManual()'&&auto)); extraRefresh(s);renderCheckedCard();renderDecision(s);}
+function clear(){$('manualCards').value='';$('filtroPagas').value='manual';pilotState=null;livePilot=false;baseRows=null;occupationRows=null;baseKey=null;basePending=false;occupationLive=false;checkedNumber=null;$('checkN').value='';epoch++;stops.forEach(f=>f());stops=[];id=0;bingo=null;state=null;cards=[];liveBingo=liveCards=false;refresh()}
+const dataBR=v=>String(v||'').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1');
+function fields(){$('drawFullName').textContent=bingo?.nome||'Sorteio';for(const [el,k] of Object.entries({nomeBingoInput:'nome',dataInput:'data',localInput:'local',horaInput:'hora',valorInput:'valor'}))$(el).value=bingo?.[k]??'';$('dataInput').value=dataBR(bingo?.data);$('valorInput').value=bingo?Number(bingo.valor||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';$('letrasInput').value=letters().join('');$('regraPremiacao').textContent='Forma de entrega: '+ruleLabel(rule(state));$('listaPremiosEscritos').value=Array.isArray(bingo?.premios)?bingo.premios.map(x=>typeof x==='string'?x:x.descricao||x.nome||x.valor||'').join(' • '):bingo?.premios||'';}
+for(const el of ['nomeBingoInput','dataInput','localInput','horaInput','valorInput','letrasInput','listaPremiosEscritos'])$(el).readOnly=true;
+function loaded(){refresh();if(liveCfg&&liveBingo&&liveCards){const bad=cards.filter(c=>!valid(c));msg((pilot()?'Bingo nº ':historyMode?'Consulta nº ':'Bingo ativo nº ')+id+' — '+bingo.nome+' | '+cards.length+' cartelas'+(bad.length?' | Cartelas inválidas: '+bad.map(c=>c.n).join(', '):!cards.length?' | Nenhuma cartela cadastrada.':' | Sincronizado'))}}
+function reconcile(){
+ if(!bingo||occupationRows===null||basePending)return;
+ try{cards=combinar(baseRows,occupationRows);liveCards=occupationLive;loaded()}catch(e){liveCards=false;cards=[];fail(e);refresh()}
+}
+function load(n){clear();id=n;const token=epoch;
+ stops.push(onSnapshot(doc(db,'bingos','bingo_'+n),{includeMetadataChanges:true},async s=>{
+ if(token!==epoch)return;liveBingo=s.exists()&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+ if(!s.exists()){msg('Bingo não encontrado.');refresh();return}
+ bingo=s.data();if(bingo.privacidadePiloto!==true||!bancoRef(bingo)){liveBingo=false;msg('Vincule o banco permanente na Gestão.');refresh();return;}state=pilotState||blank();fields();
+ const key=signature(bancoRef(bingo));
+ if(key!==baseKey){baseKey=key;basePending=true;liveCards=false;cards=[];refresh();try{const result=await bases(db,bingo,n);if(token!==epoch||key!==baseKey)return;baseRows=result;basePending=false;reconcile()}catch(e){if(token===epoch&&key===baseKey){basePending=false;baseKey=null;liveCards=false;fail(e);refresh()}}}else reconcile();
+ },e=>{if(token===epoch){liveBingo=false;fail(e);refresh()}}));
+ if(n>=1)stops.push(onSnapshot(doc(db,'sorteios_privados','bingo_'+n),{includeMetadataChanges:true},s=>{if(token!==epoch)return;livePilot=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;pilotState=s.exists()?s.data().estado:blank();if(bingo?.privacidadePiloto===true){state=pilotState;loaded()}},e=>{if(token===epoch){livePilot=false;fail(e);refresh()}}));
+ stops.push(onSnapshot(query(collection(db,'cartelas_privadas'),where('bingoId','==',n)),{includeMetadataChanges:true},s=>{if(token!==epoch)return;occupationLive=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;occupationRows=s.docs.map(d=>({...d.data(),key:d.id}));reconcile()},e=>{if(token===epoch){occupationLive=liveCards=false;fail(e);refresh()}}))
+}
+window.login=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('loginMsg').textContent=e.message);window.sair=()=>signOut(auth).catch(fail);
+onAuthStateChanged(auth,user=>{if(stopCfg)stopCfg();liveCfg=false;clear();$('loginBox').style.display='flex';if(!user)return;if(user.email?.toLowerCase()!=='caubitorres@gmail.com'||!user.emailVerified){$('loginMsg').textContent='Conta não autorizada.';signOut(auth);return}$('loginBox').style.display='none';loadHistory();stopCfg=onSnapshot(cfg,{includeMetadataChanges:true},s=>{liveCfg=!s.metadata.fromCache;const n=numberId(s.data()?.bingoAtivo);if(!Number.isSafeInteger(n)||n<1){activeId=0;if(!historyMode){clear();msg('Nenhum bingo ativo. Cadastre e ative um bingo na Gestão.')}else refresh();return}activeId=n;if(!historyMode){if(n!==id)load(n);else loaded()}else refresh()},e=>{liveCfg=false;fail(e);refresh()})});
+function calculate(balls,participants){let prizes=[],armed=[];const won=new Set(),seen=new Set();for(const n of balls){seen.add(n);const winners=[];armed=[];for(const c of participants){if(won.has(c.n))continue;const hits=c.nums.filter(x=>seen.has(x)).length;if(hits===24)armed.push(c.n);if(hits===25){winners.push(c.n);won.add(c.n)}}if(winners.length)prizes.push({numero:prizes.length+1,pedra:n,ganhadores:winners,quantidade:seen.size})}return {premios:prizes,armadas:armed}}
+function updateCandidates(s){
+ const seen=new Set(s.sorteados),won=new Set(s.premios.flatMap(p=>p.ganhadores).map(Number));
+ const rejected=new Set((s.descartes||[]).map(x=>x.n));
+ const prior=new Map((s.candidatos||[]).map(x=>[x.n,x]));
+ s.candidatos=[];s.armadas=[];if(complete(s))return;
+ for(const c of s.participantes){if(won.has(c.n)||rejected.has(c.n))continue;const hits=c.nums.filter(x=>seen.has(x)).length;if(hits===24)s.armadas.push(c.n);if(hits===25){const idx=Math.max(...c.nums.map(x=>s.sorteados.indexOf(x)));s.candidatos.push(prior.get(c.n)||{n:c.n,pedra:s.sorteados[idx],quantidade:idx+1});}}
+}
+function renderDecision(s){const el=$('decisao');el.replaceChildren();const all=s.candidatos||[];const first=Math.min(...all.map(c=>c.quantidade));const pending=complete(s)?[]:all.filter(c=>c.quantidade===first);const paused=phase(s)==='pausado';el.hidden=!pending.length&&!paused&&!complete(s);if(el.hidden)return;
+ const title=document.createElement('strong');title.textContent=phase(s)==='encerrado'?'Sorteio encerrado':complete(s)?'Premiação concluída':paused?'⏸ Sorteio pausado':'Possíveis ganhadores';el.append(title);if(complete(s)){const p=document.createElement('p');p.textContent=plan(s).length?(phase(s)==='encerrado'?'Todos os prêmios foram confirmados. Bingo encerrado com sucesso.':'Todos os prêmios cadastrados foram confirmados. Encerre o sorteio.'):'Nenhum prêmio cadastrado. Configure na Gestão antes de iniciar.';el.append(p);return;}
+ function btn(text,fn,color,disabled){const b=document.createElement('button');b.textContent=text;b.style.background=color;b.disabled=disabled;b.onclick=fn;el.append(b)}
+ if(pending.length){const p=document.createElement('p');p.textContent='Confira as cartelas antes de confirmar o '+(s.premios.length+1)+'º prêmio.';el.append(p);for(const c of pending){const row=document.createElement('p');row.textContent='Cartela '+c.n+(buyer(c.n)?' — '+buyer(c.n):'')+' • bola '+c.pedra;el.append(row);btn('Conferir',()=>{$('checkN').value=c.n;checkedNumber=c.n;renderCheckedCard();$('checkResult').scrollIntoView({block:'center'})},'#475569',false);btn('Passou batido',()=>{if(confirm('Descartar a cartela '+c.n+' neste sorteio?'))change(c.n,'reject')},'#b91c1c',!ready()||phase(s)==='encerrado');}
+ btn('Confirmar ganhador(es)',()=>{const raw=prompt('Informe os números das cartelas que se apresentaram, separados por vírgula:',pending.length===1?String(pending[0].n):'');if(raw===null)return;const nums=[...new Set(raw.split(',').map(x=>Number(x.trim())))];if(nums.length!==pending.length||nums.some(n=>!pending.some(c=>c.n===n)))return alert('Resolva todos os empatados: confirme juntos ou registre os ausentes como passou batido.');if(confirm('Confirmar o mesmo prêmio para '+nums.join(', ')+'? '+ruleLabel(rule(s)))){const privateNames=[],publicNames=[];
+for(const n of nums){
+ const value=prompt('Nome do ganhador da cartela '+n+' (opcional):',buyer(n));
+ if(value===null)return;
+ const nome=value.trim().slice(0,100);
+ if(nome){privateNames.push({n,nome});if(confirm('O ganhador autorizou divulgar no Telão o nome '+nome+'?'))publicNames.push({n,nome});}
+}
+change(nums,'confirmWinner',{privateNames,publicNames})}},'#218838',!ready()||phase(s)==='encerrado');}
+ if(paused){btn('▶ Continuar sorteio',()=>change(0,'resume'),'#2563eb',!ready()||s.sorteados.length>=75||!!pending.length||complete(s));const p=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.style.width='auto';cb.checked=$('pauseWinner').checked;cb.onchange=()=>{$('pauseWinner').checked=cb.checked};p.append(cb,document.createTextNode(' Pausar ao identificar outro ganhador'));el.append(p);}}
+function evolve(old,eventData,expected,filter,pool,n,action){if(signature(old)!==expected)throw Error('Sorteio alterado em outra tela. Tente novamente.');let next={...blank(),...old,fase:phase(old),filtro:old.filtro||(old.somentePagas?'paid':'all')};const now=new Date().toISOString();if(['start','draw','resume','confirmWinner'].includes(action)&&complete(next,eventData))throw Error('Nenhum prêmio restante. Confira a Gestão ou encerre o sorteio.');if(['draw','resume'].includes(action)&&(old.candidatos||[]).length)throw Error('Resolva todos os possíveis ganhadores primeiro.');const allowed={start:['aguardando'],draw:['aguardando','andamento'],pause:['andamento'],resume:['pausado'],end:['andamento','pausado'],reopen:['encerrado'],undo:['andamento','pausado'],reset:['andamento','pausado','encerrado'],save:['aguardando','andamento','pausado','encerrado'],reject:['andamento','pausado'],confirmWinner:['andamento','pausado'],correctPrize:['pausado'],winnerName:['andamento','pausado','encerrado']};if(!allowed[action]?.includes(phase(old)))throw Error('Operação incompatível com a situação do sorteio.');if(['start','draw'].includes(action)&&!locked(old)){next.planoPremios=prizePlan(eventData);next.regraEmpate=eventData.regraEmpate||'conjunto';next.participantes=pool;next.filtro=filter;next.somentePagas=filter==='paid';next.inicio=now;next.fase='andamento'}if(action==='draw'){if(old.sorteados.includes(n))throw Error('Bola já sorteada.');next.sorteados=[...old.sorteados,n];next.horariosBolas=[...(old.horariosBolas||[]),{n,em:now}];const before=new Set((old.candidatos||[]).map(c=>c.n));updateCandidates(next);if((next.candidatos.some(c=>!before.has(c.n))&&$('pauseWinner').checked)||next.sorteados.length===75)next.fase='pausado'}
+if(action==='reject'){if(!(old.candidatos||[]).some(c=>c.n===n))throw Error('Cartela não está pendente.');next.descartes=[...(old.descartes||[]),{n,premio:old.premios.length+1,em:now}];updateCandidates(next);next.fase='pausado'}
+if(action==='confirmWinner'){const selected=(old.candidatos||[]).filter(c=>n.includes(c.n));if(selected.length!==n.length||!selected.length)throw Error('Candidatos mudaram.');if(new Set(selected.map(c=>c.quantidade)).size!==1)throw Error('Confirme apenas cartelas que completaram na mesma bola.');const earliest=Math.min(...old.candidatos.map(c=>c.quantidade));if(selected[0].quantidade!==earliest||selected.length!==old.candidatos.filter(c=>c.quantidade===earliest).length)throw Error('Resolva todos os empatados do prêmio atual.');const c=selected[0];next.premios=[...old.premios,{numero:old.premios.length+1,pedra:c.pedra,quantidade:c.quantidade,ganhadores:n,descricao:plan(next,eventData)[old.premios.length],regraEmpate:rule(next,eventData),confirmadoEm:now}];next.candidatos=[];updateCandidates(next);next.fase='pausado';}
+if(action==='winnerName'){
+ const prize=old.premios.find(p=>p.numero===n.premio&&p.ganhadores.map(Number).includes(n.n));
+ if(!prize)throw Error('Ganhador não encontrado no resultado registrado.');
+ next.premios=old.premios.map(p=>p===prize?{...p,nomesRegistrados:[
+  ...(p.nomesRegistrados||[]).filter(w=>Number(w.n)!==n.n),{n:n.n,nome:n.nome}
+ ]}:p);
+}
+if(action==='correctPrize'){if(!old.premios.length)throw Error('Nenhum prêmio para corrigir.');const removed=old.premios.at(-1);next.premios=old.premios.slice(0,-1);next.correcoesPremios=[...(old.correcoesPremios||[]),{em:now,premio:removed}];next.candidatos=[];next.descartes=(old.descartes||[]).filter(x=>Number(x.premio)!==Number(removed.numero));updateCandidates(next);next.fase='pausado';}
+if(action==='undo'){if(complete(old,eventData))throw Error('Corrija a premiação antes de alterar bolas.');const last=old.sorteados.at(-1);if(old.premios.some(p=>p.pedra===last))throw Error('A última bola possui prêmio registrado. Não pode ser desfeita.');next.sorteados=old.sorteados.slice(0,-1);next.horariosBolas=(old.horariosBolas||[]).filter(x=>x.n!==last);updateCandidates(next);next.fase='pausado'}
+if(action==='pause'||action==='reopen')next.fase='pausado';if(action==='resume')next.fase='andamento';if(action==='end'){if((old.candidatos||[]).length)throw Error('Resolva os possíveis ganhadores antes de encerrar.');next.fase='encerrado';next.fim=now}if(action==='reopen'){next.encerramentosAnteriores=[...(old.encerramentosAnteriores||[]),{fim:old.fim||null,reabertoEm:now}];next.fim=null;}if(action==='reset')next=blank();next.revisao=(old.revisao||0)+1;next.salvoEm=now;next.alteracoes=[...(old.alteracoes||[]),{acao:action,em:now,bola:action==='draw'?n:0,...(action==='reset'?{administrador:auth.currentUser.uid,revisaoAnterior:old.revisao||0,bolasAnteriores:old.sorteados.length,premiosAnteriores:old.premios.length,faseAnterior:phase(old),reabrirVendas:!!resetAuthorization?.reopen}:{})}].slice(-300);return next}
+function resumoTelao(s,eventData,bid){return {bingoId:bid,revisao:Number(s.revisao||0),fase:phase(s),sorteados:[...s.sorteados],totalParticipantes:s.participantes.length,totalArmadas:s.armadas.length,planoPremios:plan(s,eventData),premios:s.premios.map(p=>({numero:p.numero,pedra:p.pedra,quantidade:p.quantidade,ganhadores:p.ganhadores.map(Number),nomesPublicos:(p.nomesPublicos||[]).map(w=>({n:Number(w.n),nome:String(w.nome).slice(0,100)}))}))};}
+async function change(n,action='draw',names={}){
+if(!ready())return;
+const bid=id,token=epoch,fromHistory=historyMode,expected=signature(state);
+const filter=$('filtroPagas').value, manual=$('manualCards').value;
+const starting=['start','draw'].includes(action)&&!locked(state);
+const poolFor=available=>eligible(available,filter,manual).map(c=>({n:Number(c.n),nums:[c.b,c.i,c.n_col,c.g,c.o].flat().map(Number)}));
+let pool=[];
+if(starting){
+ try{pool=poolFor(cards);}catch(error){alert(error.message);return;}
+ if(!pool.length){alert('Informe quais cartelas estão em jogo ou escolha outro filtro de participantes.');return;}
+ if(!confirm('Iniciar o sorteio com '+pool.length+' cartela(s) em jogo?'+(filter==='all'?' Este filtro inclui as cartelas livres.':'')))return;
+}
+if(action==='draw'&&(!canDraw()||!Number.isInteger(n)||n<1||n>75||state.sorteados.includes(n)))return;busy=true;refresh();try{const testing=pilot();if(testing&&bid>=1&&['start','draw'].includes(action)&&!locked(state)){
+ const er=doc(db,'bingos','bingo_'+bid);const closedEvent=await runTransaction(db,async tx=>{const [a,e]=await Promise.all([tx.get(cfg),tx.get(er)]);if(numberId(a.data()?.bingoAtivo)!==bid||!e.exists()||!['aberto','fechado','andamento'].includes(e.data().status))throw Error('Bingo ativo alterado.');if(e.data().status!=='andamento')tx.update(er,{status:'andamento'});return e.data();});
+ if(token!==epoch||id!==bid)throw Error('Bingo selecionado mudou.');const fresh=await getDocsFromServer(query(collection(db,'cartelas_privadas'),where('bingoId','==',bid)));if(token!==epoch||id!==bid)throw Error('Bingo selecionado mudou.');const closedKey=signature(bancoRef(closedEvent));
+ const drawBase=!basePending&&closedKey===baseKey&&baseRows ? baseRows : await bases(db,closedEvent,bid);
+ if(token!==epoch||id!==bid)throw Error('Bingo selecionado mudou.');
+ const updated=combinar(drawBase,fresh.docs.map(d=>d.data()));cards=updated;pool=poolFor(updated);if(!pool.length)throw Error('Nenhuma cartela participante após o fechamento das vendas.');
+ }const committed=testing?await runTransaction(db,async tx=>{const ref=doc(db,'sorteios_privados','bingo_'+bid),eventRef=doc(db,'bingos','bingo_'+bid);const [saved,event]=await Promise.all([tx.get(ref),tx.get(eventRef)]);const data=event.data();if(!event.exists()||data.pilotoBanco!==true||data.privacidadePiloto!==true||!['aberto','fechado','andamento','encerrado'].includes(data.status))throw Error('O bingo foi alterado.');const next=evolve(saved.exists()?saved.data().estado:blank(),data,expected,filter,pool,n,action);if(action==='confirmWinner'){
+ const result=next.premios.at(-1);
+ result.nomesRegistrados=names.privateNames||[];
+ result.nomesPublicos=names.publicNames||[];
+}
+if(action==='winnerName'){
+ tx.set(ref,{bingoId:bid,estado:next});
+ return next;
+}if(bid>=1){const a=await tx.get(cfg);if(numberId(a.data()?.bingoAtivo)!==bid&&(!fromHistory||!locked(saved.exists()?saved.data().estado:blank())))throw Error('Bingo ativo mudou.');if(action==='reopen'&&numberId(a.data()?.bingoAtivo)!==bid)throw Error('Selecione este bingo para sorteio na Gestão antes de reabrir.');if(action==='reset'){if(numberId(a.data()?.bingoAtivo)!==bid)throw Error('Somente o bingo ativo pode ser reiniciado.');if(!auth.currentUser||auth.currentUser.uid!==resetAuthorization?.uid||resetAuthorization?.bid!==bid||resetAuthorization?.expected!==expected)throw Error('Confirmação de reinício inválida.');tx.update(eventRef,{status:resetAuthorization.reopen?'aberto':'andamento'});}if(phase(next)==='encerrado'){next.fase='encerrado';tx.update(eventRef,{status:'encerrado'});}else if(phase(next)!=='aguardando')tx.update(eventRef,{status:'andamento'});}tx.set(ref,{bingoId:bid,estado:next});tx.set(doc(db,'sorteios_telao','bingo_'+bid),resumoTelao(next,data,bid));return next}):await runTransaction(db,async tx=>{const a=await tx.get(cfg),ref=doc(db,'bingos','bingo_'+bid),b=await tx.get(ref);if(numberId(a.data()?.bingoAtivo)!==bid||!b.exists()||b.data().pilotoBanco===true)throw Error('O bingo ativo mudou.');const next=evolve(b.data().sorteioEstado||blank(),b.data(),expected,filter,pool,n,action);tx.update(ref,{sorteioEstado:next});return next});if(token===epoch&&signature(state)===expected){state=committed;if(testing)pilotState=committed;}if(token===epoch){msg((testing?'Sorteio privado salvo no Firebase':'Sorteio salvo no Firebase')+' — '+new Date().toLocaleTimeString('pt-BR'));if(action==='save')alert('Sorteio salvo no Firebase com sucesso.');if(action==='reset'){$('filtroPagas').value='manual';$('manualCards').value='';}if(action==='reset')alert('Sorteio reiniciado. Cartelas e pagamentos preservados. '+(resetAuthorization?.reopen?'Vendas reabertas.':'Vendas continuam fechadas.'));if(action==='draw')effects(n,committed)}}catch(e){fail(e);alert(e.message)}finally{busy=false;refresh()}}
+window.sortear=()=>{if(!canDraw())return;const available=Array.from({length:75},(_,i)=>i+1).filter(n=>!state.sorteados.includes(n));if(available.length){const a=new Uint32Array(1),limit=Math.floor(4294967296/available.length)*available.length;do{crypto.getRandomValues(a)}while(a[0]>=limit);change(available[a[0]%available.length])}};
+window.inserirManual=()=>{if(!auto){change(Number($('inputNumero').value));$('inputNumero').value=''}};
+let resetAuthorization=null;
+window.resetar=async()=>{if(!canReset())return;const bid=id,expected=signature(state),uid=auth.currentUser.uid;const answer=prompt('ATENÇÃO: reiniciar o bingo nº '+bid+' — '+bingo.nome+'? Bolas, ganhadores, candidatos e progresso dos prêmios serão apagados do sorteio atual. Cartelas, reservas, pagamentos e prêmios cadastrados serão preservados. Digite REINICIAR para confirmar.');if(answer!=='REINICIAR')return;const option=prompt('Escolha: 1 — manter vendas fechadas; 2 — reabrir vendas. Cancelar interrompe o reinício.','1');if(!['1','2'].includes(option))return;const reopen=option==='2';
+ const backup={bingo:bid,nome:bingo.nome,exportadoEm:new Date().toISOString(),status:bingo.status,estado:state};const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='backup-antes-reinicio-bingo-'+bid+'-r'+(state.revisao||0)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ if(!confirm('Verifique se o backup JSON foi baixado e guarde-o em local seguro. Confirma que deseja reiniciar agora?'))return;
+ if(!canReset()||id!==bid||signature(state)!==expected||auth.currentUser.uid!==uid)return alert('O bingo ou sorteio mudou. Faça uma nova confirmação.');if(auto)window.toggleAutoMode();resetAuthorization={bid,expected,uid,reopen};try{await change(0,'reset');}finally{resetAuthorization=null;}};
+window.toggleAutoMode=()=>{auto=!auto;$('btnAutoMode').textContent='SORTEIO AUTOMÁTICO: '+(auto?'ON':'OFF');$('btnAutoMode').className='btn-auto-toggle '+(auto?'auto-on':'auto-off');refresh()};
+function falar(t){if(sound&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}}
+window.toggleSom=()=>{sound=!sound;$('btnSom').textContent=sound?'🔊 ON':'🔇 OFF'};window.repetirAudio=()=>{const n=state?.sorteados.at(-1);if(n)falar(letters()[Math.floor((n-1)/15)]+' '+n)};
+window.salvarBackup=()=>{if(!state||!bingo)return;const url=URL.createObjectURL(new Blob([JSON.stringify({bingo:id,nome:bingo.nome,sorteio:state},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='sorteio_bingo_'+id+'.json';a.click();URL.revokeObjectURL(url)};
+function extraRefresh(s){$('abrirTelao').href=id?'telao.html?id='+id+'&v=3.8.28':'telao.html?v=3.8.28';const f=phase(s);$('fase').textContent=({aguardando:'AGUARDANDO INÍCIO',andamento:'EM ANDAMENTO',pausado:'PAUSADO',encerrado:'ENCERRADO'})[f]+(historyMode?' — HISTÓRICO SELECIONADO':complete(s)&&f==='pausado'?' — PREMIAÇÃO CONCLUÍDA':'');$('recent').textContent=s.sorteados.slice(-5).join(' • ')||'—';$('sequence').textContent=s.sorteados.join(' • ')||'—';const a={start:f==='aguardando'&&!complete(s),save:f!=='encerrado',pause:f==='andamento',resume:f==='pausado'&&s.sorteados.length<75&&!complete(s)&&!(s.candidatos||[]).length,end:['andamento','pausado'].includes(f),reopen:f==='encerrado',undo:['andamento','pausado'].includes(f)&&s.sorteados.length>0&&!complete(s)};document.querySelectorAll('[data-act]').forEach(b=>b.disabled=!ready()||!a[b.dataset.act]);}
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(['end','reopen','undo'].includes(a)&&!confirm(({end:'Encerrar oficialmente e bloquear novas bolas?',reopen:'Reabrir o bingo nº '+id+' em modo pausado, sem reabrir vendas nem alterar o bingo ativo?',undo:'Desfazer a última bola e recalcular resultados?'})[a]))return;change(0,a)});
+async function loadHistory(){try{const q=await getDocs(collection(db,'bingos'));const el=$('historico');el.replaceChildren(new Option('Bingo ativo',''));q.docs.forEach(d=>{const n=numberId(d.id);if(Number.isSafeInteger(n)&&n>0)el.add(new Option(n+' — '+(d.data().nome||''),String(n)))})}catch(e){msg('Histórico indisponível: '+e.message)}}
+$('historico').onchange=()=>{historyMode=!!$('historico').value;load(historyMode?Number($('historico').value):activeId)};
+function effects(n,s){let text=letters()[Math.floor((n-1)/15)]+' '+n;if($('alerts').checked){if([40,50,60,70,75].includes(s.sorteados.length))text+=' — '+s.sorteados.length+' bolas chamadas';if((s.candidatos||[]).some(p=>p.pedra===n))text+=' — Possível ganhador' ;else if(s.armadas.length)text+=' — '+s.armadas.length+' cartelas armadas'}falar(text);if($('vibrate').checked&&navigator.vibrate)navigator.vibrate(150);if($('animate').checked){const el=$('ultimo');el.classList.remove('spin');void el.offsetWidth;el.classList.add('spin')}}
+let lastShake=0;function shake(e){if(!$('motion').checked||!canDraw()||document.hidden||window.frameElement?.hidden)return;const a=e.acceleration;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const t=Date.now();if(t-lastShake>3000&&Math.hypot(a.x,a.y,a.z)>Number($('sensitivity').value)){lastShake=t;window.sortear()}}window.addEventListener('devicemotion',shake);$('motion').onchange=async()=>{if(!$('motion').checked)return;if(!('DeviceMotionEvent'in window)){alert('Movimento não disponível neste dispositivo.');$('motion').checked=false;return}try{if(typeof DeviceMotionEvent.requestPermission==='function'&&await DeviceMotionEvent.requestPermission()!=='granted')throw Error('Permissão negada');lastShake=Date.now()}catch(e){$('motion').checked=false;alert(e.message)}};
+function renderCheckedCard(){
+ const out=$('checkResult');out.replaceChildren();if(checkedNumber===null)return;
+ const n=checkedNumber;
+ function add(text,cls=''){const el=document.createElement('div');el.className=cls;el.textContent=text;out.append(el);return el}
+ if(!Number.isSafeInteger(n)||n<1){add('Digite um número de cartela válido.');return}
+ if(!bingo||!state||!liveCards||!liveBingo){add('Aguardando sincronização das cartelas e do sorteio.');return}
+ const raw=cards.find(c=>Number(c.n)===n),p=state.participantes.find(c=>Number(c.n)===n);
+ const nums=p?.nums||(raw&&valid(raw)?[raw.b,raw.i,raw.n_col,raw.g,raw.o].flat().map(Number):null);
+ if(!raw&&!p){add('Cartela não encontrada neste bingo.');return}
+ if(!Array.isArray(nums)||nums.length!==25||!nums.every(x=>Number.isInteger(Number(x)))){add('Cartela com dezenas inválidas ou indisponíveis.');return}
+ const values=nums.map(Number),drawn=new Set(state.sorteados.map(Number)),missing=values.filter(x=>!drawn.has(x));
+ const participating=locked(state)?!!p:!!raw&&eligible().includes(raw);
+ // eligible() returns the same card objects, including the current filter.
+ const winner=state.premios.find(pr=>pr.ganhadores.some(x=>Number(x)===n));
+ const armed=state.armadas.some(x=>Number(x)===n);
+ add('CARTELA Nº '+n,'check-summary');add('Comprador: '+(buyer(n)||'Não informado'));
+ add('Status atual: '+(raw?(paid(raw)?'PAGA':raw.status==='reservada'?'RESERVADA':['disponivel','livre'].includes(raw.status)?'DISPONÍVEL':String(raw.status||'Não informado').toUpperCase()):'Cadastro não disponível'));
+ add((locked(state)?'Participação: ':'Filtro atual: ')+(participating?(locked(state)?'PARTICIPANTE':'ELEGÍVEL'):(locked(state)?'NÃO PARTICIPANTE':'NÃO ELEGÍVEL')));
+ const grid=document.createElement('div');grid.className='check-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label','Grade da cartela');
+ function cell(t,cls,label){const el=document.createElement('div');el.className='check-cell '+cls;el.textContent=t;if(label)el.setAttribute('aria-label',label);grid.append(el)}
+ letters().forEach(l=>cell(l,'check-head'));
+ for(let r=0;r<5;r++)for(let col=0;col<5;col++){const v=values[col*5+r],hit=drawn.has(v);cell(v,hit?'check-hit':'',v+(hit?', sorteada':', não sorteada'))}
+ out.append(grid);add('Verde: sorteadas • Cinza: não sorteadas','check-missing');
+ add((25-missing.length)+'/25 acertos • '+missing.length+' restantes','check-summary');
+ add(winner?'🏆 GANHADORA — '+winner.numero+'º prêmio':armed?'🔥 CARTELA ARMADA':!participating?'Cartela fora da seleção atual.':missing.length===0?'25 acertos — confira o resultado registrado.':'Aguardando dezenas','check-summary');
+ add('Faltam: '+(missing.join(', ')||'Nenhuma'),'check-missing');
+}
+$('check').onclick=()=>{checkedNumber=Number($('checkN').value);renderCheckedCard()};
+$('checkN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('check').click()}});
+$('checkN').addEventListener('input',()=>{checkedNumber=null;renderCheckedCard()});
+function syncDrawFullscreen(){const active=!!document.fullscreenElement;document.body.classList.toggle('draw-full',active);$('drawFullName').hidden=!active;$('drawFullName').textContent=$('nomeBingoInput').value||'Sorteio';$('full').textContent=active?'Sair da tela cheia':'Tela cheia';$('full').setAttribute('aria-pressed',String(active));}
+document.addEventListener('fullscreenchange',syncDrawFullscreen);
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw Error('Tela cheia indisponível neste navegador.');}catch(e){fail(e)}};
+function reportTitle(event,draw){
+ const started=new Date(draw.inicio||draw.fim||'');
+ const date=Number.isFinite(started.getTime())?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(started):
+  (/^\d{4}-\d{2}-\d{2}$/.test(event.data||'')?event.data:new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date()));
+ const name=String(event.nome||'Bingo').replace(/[<>:"/\\|?*\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'');
+ return date+' - '+(name||'Bingo');
+}
+$('report').onclick=()=>{if(!state||!bingo)return;const w=window.open('','_blank');if(!w)return alert('Permita pop-ups para o relatório.');const d=w.document;d.title=reportTitle(bingo,state);const css=d.createElement('style');css.textContent='@page{size:A4;margin:15mm}body{font:14px Arial;color:#111}h1{font-size:22px}p{line-height:1.6}li{margin:6px 0}';d.head.append(css);function line(t,tag='p'){const e=d.createElement(tag);e.textContent=t;d.body.append(e)}line('RELATÓRIO DO SORTEIO','h1');line('Bingo '+id+' — '+bingo.nome,'h2');line('Situação: '+phase(state)+' | Gerado: '+new Date().toLocaleString('pt-BR'));line('Início: '+(state.inicio?new Date(state.inicio).toLocaleString('pt-BR'):'—')+' | Fim: '+(state.fim?new Date(state.fim).toLocaleString('pt-BR'):'—'));line('Participantes: '+state.participantes.length+' | Bolas: '+state.sorteados.length+' | Armadas: '+state.armadas.length);line('Sequência: '+state.sorteados.join(', '));line('Prêmios cadastrados: '+$('listaPremiosEscritos').value);state.premios.forEach(p=>line(p.numero+'º prêmio — '+prizeName(p,state)+' — '+(p.regraEmpate?ruleLabel(p.regraEmpate)+' — ':'')+'bola '+p.pedra+' — '+p.ganhadores.map(n=>'cartela '+n+(winnerName(p,n)?' — '+winnerName(p,n):'')).join('; ')));line('Armadas: '+state.armadas.join(', '));const paidN=cards.filter(paid).length,res=cards.filter(c=>c.status==='reservada').length;line('Vendas atuais: '+paidN+' pagas, '+res+' reservadas. Recebimento estimado: '+(paidN*(Number(bingo.valor)||0)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));const times=state.horariosBolas||[];if(times.length===state.sorteados.length&&times.length>0)line('Duração entre primeira e última bola: '+Math.round((new Date(times.at(-1).em)-new Date(times[0].em))/60000)+' minutos');else line('Duração real indisponível: histórico de horários incompleto.');line('Encerramento administrativo: '+(state.fim?new Date(state.fim).toLocaleString('pt-BR'):'—'));(state.descartes||[]).forEach(x=>line('Passou batido — cartela '+x.n+' — prêmio '+x.premio));(state.candidatos||[]).forEach(x=>line('Pendente de confirmação — cartela '+x.n));if(state.premios.some(p=>!p.confirmadoEm))line('Atenção: há resultados da versão anterior sem confirmação manual.');const btn=d.createElement('button');btn.textContent='Imprimir / PDF';btn.onclick=()=>w.print();d.body.append(btn);css.textContent+='@media print{button{display:none}}'};
+function spaceShortcut(e){
+ if(e.code!=='Space'&&e.key!==' ')return;
+ if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||!$('spaceDraw').checked||document.hidden||window.frameElement?.hidden)return;
+ const target=e.target;
+ if(target?.closest?.('input:not([readonly]),textarea:not([readonly]),select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'))return;
+ e.preventDefault();if(!e.repeat&&canDraw()&&phase(state)==='andamento')window.sortear();
+}
+window.addEventListener('keydown',spaceShortcut);
+window.addEventListener('message',e=>{if(window.parent!==window&&e.source===window.parent&&e.origin===location.origin&&e.data?.type==='sis-space-draw'&&!document.hidden&&!window.frameElement?.hidden&&$('spaceDraw').checked&&canDraw()&&phase(state)==='andamento'){const t=document.activeElement;if(!t?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))window.sortear()}});
+$('filtroPagas').onchange=refresh;$('manualCards').oninput=refresh;refresh();
+
+setupTheme(db,auth,"sorteio");
+</script><script>document.getElementById('bp-menu-toggle').addEventListener('click',function(){const links=document.getElementById('bp-menu-links');links.hidden=!links.hidden;this.setAttribute('aria-expanded',String(!links.hidden));this.textContent=links.hidden?'Mostrar menu':'Ocultar menu';});</script></body></html>
